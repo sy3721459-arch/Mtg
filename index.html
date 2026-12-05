@@ -19,7 +19,7 @@ h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-al
 .btn.rec-on{background:var(--no);color:var(--mt);border-color:var(--no)}
 .card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0}
 .pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:150px;padding:16px;background:var(--bg);border-radius:12px;overflow:hidden}
-.pic img{max-width:100%;max-height:140px;border-radius:8px}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
+.pic img{max-width:100%;max-height:180px;border-radius:8px;object-fit:contain}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
 .sit{font-size:1.15em;font-weight:500;text-align:center;margin:10px 0}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .ico{font-size:2em;display:block}
@@ -67,14 +67,15 @@ const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,sp
 let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,db=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
 
-function openVoiceDb(){
+function openMediaDb(){
  return new Promise(resolve=>{
   if(!window.indexedDB){resolve(null);return}
   try{
-   const req=indexedDB.open('malto_voice_db',1);
+   const req=indexedDB.open('malto_voice_db',2);
    req.onupgradeneeded=e=>{
     const d=e.target.result;
     if(!d.objectStoreNames.contains('voices'))d.createObjectStore('voices');
+    if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos');
    };
    req.onsuccess=e=>{db=e.target.result;resolve(db)};
    req.onerror=()=>resolve(null);
@@ -85,7 +86,7 @@ function openVoiceDb(){
 async function saveVoiceToDb(id, name, dataUrl){
  U[id]=dataUrl;
  UN[id]=name;
- const d=db||await openVoiceDb();
+ const d=db||await openMediaDb();
  if(!d)return;
  return new Promise(resolve=>{
   try{
@@ -100,7 +101,7 @@ async function saveVoiceToDb(id, name, dataUrl){
 async function removeVoiceFromDb(id){
  delete U[id];
  delete UN[id];
- const d=db||await openVoiceDb();
+ const d=db||await openMediaDb();
  if(!d)return;
  return new Promise(resolve=>{
   try{
@@ -112,25 +113,85 @@ async function removeVoiceFromDb(id){
  });
 }
 
-async function loadVoicesFromDb(){
- const d=await openVoiceDb();
+async function savePhotoToDb(id, dataUrl){
+ PH[id]=dataUrl;
+ const d=db||await openMediaDb();
  if(!d)return;
  return new Promise(resolve=>{
   try{
-   const tx=d.transaction('voices','readonly');
-   const store=tx.objectStore('voices');
+   const tx=d.transaction('photos','readwrite');
+   tx.objectStore('photos').put(dataUrl,id);
+   tx.oncomplete=()=>resolve(true);
+   tx.onerror=()=>resolve(false);
+  }catch(_){resolve(false)}
+ });
+}
+
+async function removePhotoFromDb(id){
+ delete PH[id];
+ const d=db||await openMediaDb();
+ if(!d)return;
+ return new Promise(resolve=>{
+  try{
+   const tx=d.transaction('photos','readwrite');
+   tx.objectStore('photos').delete(id);
+   tx.oncomplete=()=>resolve(true);
+   tx.onerror=()=>resolve(false);
+  }catch(_){resolve(false)}
+ });
+}
+
+async function loadMediaFromDb(){
+ const d=await openMediaDb();
+ if(!d)return;
+ return new Promise(resolve=>{
+  try{
+   const tx=d.transaction(['voices','photos'],'readonly');
+   const vStore=tx.objectStore('voices');
+   const pStore=tx.objectStore('photos');
    ['joy','sad','ang','sur'].forEach(k=>{
-    const r=store.get(k);
-    r.onsuccess=()=>{
-     if(r.result&&r.result.dataUrl){
-      U[k]=r.result.dataUrl;
-      UN[k]=r.result.name||'저장된 AI 음성';
+    const vr=vStore.get(k);
+    vr.onsuccess=()=>{
+     if(vr.result&&vr.result.dataUrl){
+      U[k]=vr.result.dataUrl;
+      UN[k]=vr.result.name||'저장된 AI 음성';
+     }
+    };
+    const pr=pStore.get(k);
+    pr.onsuccess=()=>{
+     if(pr.result&&!PH[k]){
+      PH[k]=pr.result;
      }
     };
    });
    tx.oncomplete=()=>{render();resolve()};
    tx.onerror=()=>resolve();
   }catch(_){resolve()}
+ });
+}
+
+function shrinkImageFile(file, maxSide=640, quality=0.78){
+ return new Promise((resolve, reject)=>{
+  const reader=new FileReader();
+  reader.onerror=reject;
+  reader.onload=()=>{
+   const img=new Image();
+   img.onerror=reject;
+   img.onload=()=>{
+    let w=img.width, h=img.height;
+    if(w>maxSide||h>maxSide){
+     if(w>=h){h=Math.round(h*(maxSide/w));w=maxSide;}
+     else{w=Math.round(w*(maxSide/h));h=maxSide;}
+    }
+    const cv=document.createElement('canvas');
+    cv.width=w; cv.height=h;
+    const ctx=cv.getContext('2d');
+    ctx.drawImage(img,0,0,w,h);
+    resolve(cv.toDataURL('image/jpeg',quality));
+   };
+   img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
  });
 }
 
@@ -245,13 +306,6 @@ function listenLiveIntoInput(inputId, btnEl, onFinal){
  }
 }
 
-async function toggleRec(cb){
- if(mr&&mr.state==='recording'){mr.stop();return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-  mr=new MediaRecorder(st);ch=[];mr.ondataavailable=e=>ch.push(e.data);
-  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());cb(URL.createObjectURL(new Blob(ch,{type:mr.mimeType})))};
-  mr.start();S.rec=1;render()}catch(e){S.rec=0;fb('no','마이크를 쓸 수 없어요. 아이패드는 Safari 주소창의 aA → 웹 사이트 설정에서 마이크를 허용해 주세요.')}}
-
 function parse(t){const g={};
  if(/빠르|빨라|빨리/.test(t))g.s='fast';else if(/느리|느려|천천/.test(t))g.s='slow';
  if(/높/.test(t))g.p='high';else if(/낮/.test(t))g.p='low';
@@ -285,10 +339,11 @@ const gaToneBoxes=(prefix,vals)=>`
 function adminPanelHtml(c,id){
  return `<div class="row">
   <label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label>
+  ${PH[id]?'<button class="btn" data-a="phdel">기본 그림으로 되돌리기</button>':''}
   <label class="btn">📂 AI 음성 불러오기 (${c.e})<input id="au" type="file" accept="audio/*" hidden></label>
   ${U[id]?'<button class="btn" data-a="tcdel">AI 음성 지우기</button>':''}
  </div>
- <p>${U[id]?'저장된 AI 음성: <b>'+esc(UN[id]||'불러온 파일')+'</b> (기기를 껐다 켜도 유지돼요)':'외부 AI로 만든 음성 파일(mp3, wav 등)을 불러오면 기기에 계속 저장되어 “친구 말투 듣기”에서 재생돼요.'}</p>
+ <p>${U[id]?'저장된 AI 음성: <b>'+esc(UN[id]||'불러온 파일')+'</b>':'외부 AI로 만든 음성 파일(mp3, wav 등)을 불러오면 “친구 말투 듣기”에서 재생돼요.'}</p>
  ${U[id]?`<audio controls src="${U[id]}"></audio>`:''}
  ${tbl(L)}`;
 }
@@ -372,7 +427,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(!vs.s.trim()||!vs.p.trim()||!vs.l.trim()){T['가'].fb=['no','빠르기·높낮이·크기 빈칸을 모두 채워 주세요.'];render();return}
   toneS('가',{s:parseOne('s',vs.s),p:parseOne('p',vs.p),l:parseOne('l',vs.l)});
  }
- else if(a==='rec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();toggleRec(u=>{S.my=u;S.rec=0;render()})}
  else if(a==='good'){stopLiveRec();S.st=3;L.push({lv:S.lv,act:S.act,e:C0().e,et:S.et,tt:S.tt});S.fb=['ok','멋져요! 말투로 감정을 잘 표현했어요. 👏'];render()}
  else if(a==='again'){stopLiveRec();S.my=null;S.fb=null;render()}
  else if(a==='next'){stopLiveRec();const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n])}
@@ -387,20 +441,29 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   });
  }
  else if(a==='ssub'){stopLiveRec();const v=(document.getElementById('ti-'+d.l)||{}).value||'';if(!v.trim()){T[d.l].fb=['no','먼저 말하거나 써 주세요.'];render();return}d.t==='emo'?emoS(d.l,v):toneS(d.l,parse(v))}
- else if(a==='srec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다른 친구가 녹음 중이에요.');return}S.recLv=d.l;toggleRec(u=>{T[d.l].my=u;render()})}
  else if(a==='sgood'){stopLiveRec();const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
  else if(a==='sagain'){stopLiveRec();T[d.l].my=null;render()}
  else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';go(cur())}
  else if(a==='sphase'){stopLiveRec();S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}
  else if(a==='shelp'){T['나'].help=1;render()}
+ else if(a==='phdel'){await removePhotoFromDb(cur());LS='';render()}
  else if(a==='tcdel'){await removeVoiceFromDb(cur());render()}
 });
 
-document.addEventListener('change',e=>{
+document.addEventListener('change',async e=>{
  const id=cur();
  if(e.target.id==='ph'){
   const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();r.onload=()=>{PH[id]=r.result;render()};r.readAsDataURL(f);
+  try{
+   const smallUrl=await shrinkImageFile(f);
+   await savePhotoToDb(id,smallUrl);
+   LS='';
+   render();
+  }catch(_){
+   const r=new FileReader();
+   r.onload=async()=>{await savePhotoToDb(id,r.result);LS='';render()};
+   r.readAsDataURL(f);
+  }
  }else if(e.target.id==='au'){
   const f=e.target.files[0];if(!f)return;
   const fname=f.name;
@@ -490,7 +553,7 @@ async function pullPeers(){
 }
 
 function sync(o){pushPresence(o)}
-const cardH=(c,id,pl)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${PH[id]?`<img src="${PH[id]}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
+const cardH=(c,id,pl,phSrc)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${phSrc?`<img src="${phSrc}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
 function pt(l){
  const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
  const p=d.find(x=>x.card===cur());
@@ -503,17 +566,19 @@ function renderT(){
  $('.w').classList.add('wide');
  $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
  $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 구글 스크립트 연결됨':'⚪ 연결 확인 중'}`;
- $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,id,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${['① 감정 고르기','② 말투 고르기','③ 말해 보기'][S.ph]} 단계</p><button class="btn main" data-a="${S.ph<2?'sphase':'next'}">${S.ph<2?'다음 단계 ▶':(id==='sur'?'마치기 ▶':'다음 카드 ▶')}</button></div>`;
+ $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,id,1,PH[id])+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${['① 감정 고르기','② 말투 고르기','③ 말해 보기'][S.ph]} 단계</p><button class="btn main" data-a="${S.ph<2?'sphase':'next'}">${S.ph<2?'다음 단계 ▶':(id==='sur'?'마치기 ▶':'다음 카드 ▶')}</button></div>`;
  $('#adm').innerHTML=adminPanelHtml(c,id);
- sync({r:'T',card:id,ph:S.ph,dn:dn?1:0});
+ sync({r:'T',card:id,ph:S.ph,dn:dn?1:0,phImg:PH[id]||null});
 }
 function renderS(){
  setAdminVisible(false);
  const l=S.role,ids=ACT[S.act],id=cur(),c=C[id],t=T[l];
+ const tp=PEERS.map(p=>p.presence).find(p=>p&&p.r==='T'&&p.card===id);
+ const activePh=(tp&&tp.phImg)?tp.phImg:PH[id];
  $('.w').classList.remove('wide');
  $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
  $('#lvd').textContent='';$('#adm').innerHTML='';
- $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,id,0)+pn(l);
+ $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,id,0,activePh)+pn(l);
  sync({r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===2)?1:0});
 }
 function renderPick(){
@@ -527,11 +592,12 @@ function follow(){
  if(!tp)return;
  if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
  if(tp.card!==cur()||S.i>=2){go(tp.card);S.ph=tp.ph;render();return}
- if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});render()}
+ if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});render();return}
+ render();
 }
 
 const H0={teacher:'T',ga:'가',na:'나',da:'다'}[location.hash.slice(1)];if(H0)S.role=H0;
-resetT();render();loadVoicesFromDb();
+resetT();render();loadMediaFromDb();
 if(hasGas()){
  pullPeers();
  setInterval(pullPeers,1500);
