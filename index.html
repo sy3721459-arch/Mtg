@@ -19,7 +19,7 @@ h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-al
 .btn.rec-on{background:var(--no);color:var(--mt);border-color:var(--no)}
 .card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0}
 .pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:150px;padding:16px;background:var(--bg);border-radius:12px;overflow:hidden}
-.pic img{max-width:100%;max-height:180px;border-radius:8px;object-fit:contain}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
+.pic img{max-width:100%;max-height:200px;border-radius:8px;object-fit:contain}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
 .sit{font-size:1.15em;font-weight:500;text-align:center;margin:10px 0}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .ico{font-size:2em;display:block}
@@ -54,10 +54,10 @@ const CLIENT_ID = (sessionStorage.getItem('malto_cid') || (() => {
 window.addEventListener('error',function(e){var a=document.getElementById('app');if(a)a.innerHTML='<div class="card">오류: '+e.message+'</div>'});
 (function(){
 const C={
-joy:{e:'기쁨',pic:'🎁',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','행복','신나','신난','좋'],h:'선물을 받으면 마음이 어떨까요?'},
-sad:{e:'슬픔',pic:'🐹',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
-ang:{e:'화남',pic:'🏚️',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
-sur:{e:'놀람',pic:'🐛',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
+joy:{e:'기쁨',pic:'🎁',img:'joy.png',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','행복','신나','신난','좋'],h:'선물을 받으면 마음이 어떨까요?'},
+sad:{e:'슬픔',pic:'🐹',img:'sad.png',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
+ang:{e:'화남',pic:'🏚️',img:'ang.png',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
+sur:{e:'놀람',pic:'🐛',img:'sur.png',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
 const $=s=>document.querySelector(s);
 const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'},EM=['기쁨','슬픔','화남','놀람'];
 const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
@@ -66,6 +66,13 @@ const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:
 const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},PH={},U={},UN={},L=[];
 let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,db=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
+const getPicSrc=(c,id,phSrc)=>phSrc||PH[id]||c.img||'';
+const picBlock=(c,id,phSrc)=>{
+ const src=getPicSrc(c,id,phSrc);
+ const fbHtml=`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`;
+ if(!src)return fbHtml;
+ return `<img src="${src}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
+};
 
 function openMediaDb(){
  return new Promise(resolve=>{
@@ -362,7 +369,7 @@ function render(){
   h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L.filter(x=>x.lv===lv))}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
  }else{
   const stp=['① 감정 고르기','② 말투 고르기','③ 말해 보기'],hp=lv==='다'?`<div class="row">${stp.map((t,i)=>`<span class="chip ${S.st===i?'on':''}${S.st>i?' done':''}">${S.st>i?'✔ ':''}${t}</span>`).join('')}</div>`:lv==='나'?`<p class="dots">${c.e} 상황카드 · ${'⭐'.repeat(S.st)}${'☆'.repeat(3-S.st)}</p>`:`<p class="dots">${c.e} 상황카드 · ${[...stp,'완료'][S.st]}</p>`;
-  h=hp+`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${PH[id]?`<img src="${PH[id]}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p><div class="row"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
+  h=hp+`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c,id)}</div><p class="sit">${c.sit}</p><div class="row"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
   const inp=t=>`<div class="row"><button class="btn main xl" data-a="mic" data-t="${t}">🎤 말로 답하기</button><input type="text" id="ti" aria-label="답 입력"><button class="btn" data-a="sub" data-t="${t}">확인</button></div>`;
   if(S.st===0){
    h+=`<div class="card"><p class="sit">친구는 어떤 감정일까요?</p>${lv==='나'?rd('친구는 어떤 감정일까요?'):''}`;
@@ -509,7 +516,7 @@ function renderSplit(){
  let h='';
  if(S.i>=ids.length)h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
  else{
-  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${PH[id]?`<img src="${PH[id]}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
+  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c,id)}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
   if(S.fb)h+=`<div class="fb ${S.fb[0]}" role="status">${S.fb[1]}</div>`;
   h+=S.ph<2?`<div class="row"><button class="btn main" data-a="sphase">다음 단계 ▶</button></div>`:`<div class="row"><button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button></div>`;
  }
@@ -553,7 +560,7 @@ async function pullPeers(){
 }
 
 function sync(o){pushPresence(o)}
-const cardH=(c,id,pl,phSrc)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${phSrc?`<img src="${phSrc}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
+const cardH=(c,id,pl,phSrc)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c,id,phSrc)}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
 function pt(l){
  const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
  const p=d.find(x=>x.card===cur());
