@@ -40,7 +40,7 @@ audio{width:100%;margin:6px 0}
 <div class="row" id="ctl"></div>
 <div class="dots" id="lvd"></div>
 <div id="app"></div>
-<details><summary>⚙️ 교사 설정 · 활동 기록</summary><div id="adm"></div></details>
+<details id="adm-box"><summary>⚙️ 교사 설정 · 활동 기록</summary><div id="adm"></div></details>
 </div>
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyvAjA-w1RX3Svf9G9Vpc_iTzXNRyT9ybAHPnB-5SOrDtGLbUJOGqBE-pjRlwsESSo/exec';
@@ -62,17 +62,113 @@ const $=s=>document.querySelector(s);
 const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'},EM=['기쁨','슬픔','화남','놀람'];
 const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
 const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
-const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.4,slow:.6,high:1.7,low:.5,big:1,small:.35};
-const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},PH={},U={},L=[];
-let mr,ch=[],liveRec=null,liveTargetId=null;
+const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:.88,big:1,small:.55};
+const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},PH={},U={},UN={},L=[];
+let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,db=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
+
+function openVoiceDb(){
+ return new Promise(resolve=>{
+  if(!window.indexedDB){resolve(null);return}
+  try{
+   const req=indexedDB.open('malto_voice_db',1);
+   req.onupgradeneeded=e=>{
+    const d=e.target.result;
+    if(!d.objectStoreNames.contains('voices'))d.createObjectStore('voices');
+   };
+   req.onsuccess=e=>{db=e.target.result;resolve(db)};
+   req.onerror=()=>resolve(null);
+  }catch(_){resolve(null)}
+ });
+}
+
+async function saveVoiceToDb(id, name, dataUrl){
+ U[id]=dataUrl;
+ UN[id]=name;
+ const d=db||await openVoiceDb();
+ if(!d)return;
+ return new Promise(resolve=>{
+  try{
+   const tx=d.transaction('voices','readwrite');
+   tx.objectStore('voices').put({name,dataUrl},id);
+   tx.oncomplete=()=>resolve(true);
+   tx.onerror=()=>resolve(false);
+  }catch(_){resolve(false)}
+ });
+}
+
+async function removeVoiceFromDb(id){
+ delete U[id];
+ delete UN[id];
+ const d=db||await openVoiceDb();
+ if(!d)return;
+ return new Promise(resolve=>{
+  try{
+   const tx=d.transaction('voices','readwrite');
+   tx.objectStore('voices').delete(id);
+   tx.oncomplete=()=>resolve(true);
+   tx.onerror=()=>resolve(false);
+  }catch(_){resolve(false)}
+ });
+}
+
+async function loadVoicesFromDb(){
+ const d=await openVoiceDb();
+ if(!d)return;
+ return new Promise(resolve=>{
+  try{
+   const tx=d.transaction('voices','readonly');
+   const store=tx.objectStore('voices');
+   ['joy','sad','ang','sur'].forEach(k=>{
+    const r=store.get(k);
+    r.onsuccess=()=>{
+     if(r.result&&r.result.dataUrl){
+      U[k]=r.result.dataUrl;
+      UN[k]=r.result.name||'저장된 AI 음성';
+     }
+    };
+   });
+   tx.oncomplete=()=>{render();resolve()};
+   tx.onerror=()=>resolve();
+  }catch(_){resolve()}
+ });
+}
+
 function fb(t,m){S.fb=[t,m];render()}
 function go(k){S.act=(k==='joy'||k==='sad')?2:3;S.i=(k==='sad'||k==='sur')?1:0;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});resetT();render()}
-function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.85;speechSynthesis.speak(u)}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.92;speechSynthesis.speak(u)}
 const rd=t=>`<div class="row"><button class="btn" data-a="say" data-t="${t}">🔊 읽어 주기</button></div>`;
-function play(){const id=cur(),c=C[id];if(U[id]){new Audio(U[id]).play();return}
- if(!window.speechSynthesis){fb('no','이 기기에서는 소리 재생이 안 돼요. 교사 목소리를 녹음해 주세요.');return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(c.line);u.lang='ko-KR';u.rate=P[c.v.s];u.pitch=P[c.v.p];u.volume=P[c.v.l];speechSynthesis.speak(u)}
+
+function playSpeechFallback(c){
+ if(!window.speechSynthesis){fb('no','이 기기에서는 소리 재생이 안 돼요. 교사 설정에서 AI 음성 파일을 불러와 주세요.');return}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(c.line);
+ u.lang='ko-KR';
+ u.rate=P[c.v.s]||1;
+ u.pitch=P[c.v.p]||1;
+ u.volume=P[c.v.l]||1;
+ speechSynthesis.speak(u);
+}
+
+function play(){
+ const id=cur(),c=C[id];
+ if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
+ if(window.speechSynthesis){try{speechSynthesis.cancel()}catch(e){}}
+ if(U[id]){
+  const au=new Audio(U[id]);
+  curAudio=au;
+  au.play().catch(()=>playSpeechFallback(c));
+  return;
+ }
+ playSpeechFallback(c);
+}
+
+function setAdminVisible(show){
+ const box=$('#adm-box');
+ if(!box)return;
+ box.style.display=show?'':'none';
+ if(!show)box.open=false;
+}
 
 function stopLiveRec(){
  if(liveRec){try{liveRec.stop()}catch(e){}}
@@ -155,6 +251,7 @@ async function toggleRec(cb){
   mr=new MediaRecorder(st);ch=[];mr.ondataavailable=e=>ch.push(e.data);
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());cb(URL.createObjectURL(new Blob(ch,{type:mr.mimeType})))};
   mr.start();S.rec=1;render()}catch(e){S.rec=0;fb('no','마이크를 쓸 수 없어요. 아이패드는 Safari 주소창의 aA → 웹 사이트 설정에서 마이크를 허용해 주세요.')}}
+
 function parse(t){const g={};
  if(/빠르|빨라|빨리/.test(t))g.s='fast';else if(/느리|느려|천천/.test(t))g.s='slow';
  if(/높/.test(t))g.p='high';else if(/낮/.test(t))g.p='low';
@@ -185,9 +282,21 @@ const gaToneBoxes=(prefix,vals)=>`
  <div class="trow"><span class="tlbl">크기</span><input type="text" id="${prefix}-l" value="${esc(vals.l||'')}" aria-label="크기 입력"><button class="btn" data-a="gamic" data-p="${prefix}" data-k="l">🎤</button></div>
 `;
 
+function adminPanelHtml(c,id){
+ return `<div class="row">
+  <label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label>
+  <label class="btn">📂 AI 음성 불러오기 (${c.e})<input id="au" type="file" accept="audio/*" hidden></label>
+  ${U[id]?'<button class="btn" data-a="tcdel">AI 음성 지우기</button>':''}
+ </div>
+ <p>${U[id]?'저장된 AI 음성: <b>'+esc(UN[id]||'불러온 파일')+'</b> (기기를 껐다 켜도 유지돼요)':'외부 AI로 만든 음성 파일(mp3, wav 등)을 불러오면 기기에 계속 저장되어 “친구 말투 듣기”에서 재생돼요.'}</p>
+ ${U[id]?`<audio controls src="${U[id]}"></audio>`:''}
+ ${tbl(L)}`;
+}
+
 function render(){
  stopLiveRec();
  if(S.split){!S.role?renderPick():S.role==='L'?renderSplit():S.role==='T'?renderT():renderS();return}
+ setAdminVisible(true);
  document.querySelector('.w').classList.remove('wide');
  document.documentElement.style.setProperty('--fs',S.big?1.25:1);
  const ids=ACT[S.act],lv=S.lv,c=C0(),id=cur();
@@ -217,10 +326,10 @@ function render(){
  }
  if(S.fb)h+=`<div class="fb ${lv==='다'&&S.fb[0]==='no'?'soft':S.fb[0]}" role="status">${S.fb[1]}</div>`;
  $('#app').innerHTML=h;
- $('#adm').innerHTML=`<div class="row"><label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label><button class="btn" data-a="tcrec">${S.rec?'⏹ 멈추기':'🎙 교사 목소리 녹음 ('+c.e+')'}</button>${U[id]?'<button class="btn" data-a="tcdel">녹음 지우기</button>':''}</div><p>교사 목소리를 녹음하면 “친구 말투 듣기”에서 합성음 대신 재생돼요.</p>${tbl(L)}`;
+ $('#adm').innerHTML=adminPanelHtml(c,id);
 }
 
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
  if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v)}
  else if(a==='big'){S.big=S.big?0:1;render()}
  else if(a==='play')play();
@@ -284,12 +393,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';go(cur())}
  else if(a==='sphase'){stopLiveRec();S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}
  else if(a==='shelp'){T['나'].help=1;render()}
- else if(a==='tcrec'){stopLiveRec();toggleRec(u=>{U[cur()]=u;S.rec=0;render()})}
- else if(a==='tcdel'){delete U[cur()];render()}
+ else if(a==='tcdel'){await removeVoiceFromDb(cur());render()}
 });
 
-document.addEventListener('change',e=>{if(e.target.id!=='ph')return;const f=e.target.files[0];if(!f)return;
- const r=new FileReader();r.onload=()=>{PH[cur()]=r.result;render()};r.readAsDataURL(f)});
+document.addEventListener('change',e=>{
+ const id=cur();
+ if(e.target.id==='ph'){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{PH[id]=r.result;render()};r.readAsDataURL(f);
+ }else if(e.target.id==='au'){
+  const f=e.target.files[0];if(!f)return;
+  const fname=f.name;
+  const r=new FileReader();
+  r.onload=async()=>{await saveVoiceToDb(id,fname,r.result);render()};
+  r.readAsDataURL(f);
+ }
+});
 
 let T;const nt=()=>({st:0,ok:0,help:0,et:0,tt:0,sel:{},raw:{},fb:null,my:null});
 function resetT(){T={가:nt(),나:nt(),다:nt()};S.ph=0}
@@ -319,6 +438,7 @@ function pn(l){const c=C0(),t=T[l],q=(t.st=S.ph)===0?'친구는 어떤 감정일
  if(t.fb)h+=`<div class="fb ${l==='다'&&t.fb[0]==='no'?'soft':t.fb[0]}" role="status">${t.fb[1]}</div>`;
  return h+'</div>'}
 function renderSplit(){
+ setAdminVisible(true);
  const ids=ACT[S.act],id=cur(),c=C[id];
  $('.w').classList.add('wide');
  $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="mode">한 명씩 하기</button>';
@@ -331,7 +451,7 @@ function renderSplit(){
   h+=S.ph<2?`<div class="row"><button class="btn main" data-a="sphase">다음 단계 ▶</button></div>`:`<div class="row"><button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button></div>`;
  }
  $('#app').innerHTML=h;
- $('#adm').innerHTML=`<div class="row"><label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label><button class="btn" data-a="tcrec">🎙 교사 목소리 녹음 (${c.e})</button>${U[id]?'<button class="btn" data-a="tcdel">녹음 지우기</button>':''}</div><p>교사 목소리를 녹음하면 “친구 말투 듣기”에서 합성음 대신 재생돼요.</p>${tbl(L)}`;
+ $('#adm').innerHTML=adminPanelHtml(c,id);
 }
 
 let PEERS=[], LS='', CONNECTED=false;
@@ -378,15 +498,17 @@ function pt(l){
  return `<div class="card pn"><h3>${l} 수준 ${d.length?'🟢':'⚪'}</h3>${p?row('감정',p.e)+row('말투',p.t)+`<p class="r">말해 보기: ${p.s?'✅':'—'}</p>`:`<p class="dots">${d.length?'반응을 기다려요':'패드 연결을 기다려요'}</p>`}</div>`;
 }
 function renderT(){
+ setAdminVisible(true);
  const ids=ACT[S.act],id=cur(),c=C[id],dn=S.i>=ids.length;
  $('.w').classList.add('wide');
  $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
  $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 구글 스크립트 연결됨':'⚪ 연결 확인 중'}`;
  $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,id,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${['① 감정 고르기','② 말투 고르기','③ 말해 보기'][S.ph]} 단계</p><button class="btn main" data-a="${S.ph<2?'sphase':'next'}">${S.ph<2?'다음 단계 ▶':(id==='sur'?'마치기 ▶':'다음 카드 ▶')}</button></div>`;
- $('#adm').innerHTML=`<div class="row"><label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label><button class="btn" data-a="tcrec">🎙 교사 목소리 녹음 (${c.e})</button>${U[id]?'<button class="btn" data-a="tcdel">녹음 지우기</button>':''}</div>`;
+ $('#adm').innerHTML=adminPanelHtml(c,id);
  sync({r:'T',card:id,ph:S.ph,dn:dn?1:0});
 }
 function renderS(){
+ setAdminVisible(false);
  const l=S.role,ids=ACT[S.act],id=cur(),c=C[id],t=T[l];
  $('.w').classList.remove('wide');
  $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
@@ -395,6 +517,7 @@ function renderS(){
  sync({r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===2)?1:0});
 }
 function renderPick(){
+ setAdminVisible(false);
  $('.w').classList.remove('wide');$('#ctl').innerHTML='';$('#lvd').textContent='';$('#adm').innerHTML='';
  $('#app').innerHTML=`<div class="card"><p class="sit">이 기기는 무엇으로 쓸까요?</p><div class="opts">${[['T','교사 화면 (전자칠판)'],['가','가 수준 패드'],['나','나 수준 패드'],['다','다 수준 패드'],['L','한 화면에서 하기']].map(x=>`<button class="btn" data-a="role" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><p class="dots">${hasGas()?'🟢 구글 스크립트 설정됨 (방: '+esc(ROOM_CODE)+')':'⚪ GAS_URL 미입력 (한 화면에서 하기만 가능)'}</p></div>`;
 }
@@ -408,7 +531,7 @@ function follow(){
 }
 
 const H0={teacher:'T',ga:'가',na:'나',da:'다'}[location.hash.slice(1)];if(H0)S.role=H0;
-resetT();render();
+resetT();render();loadVoicesFromDb();
 if(hasGas()){
  pullPeers();
  setInterval(pullPeers,1500);
