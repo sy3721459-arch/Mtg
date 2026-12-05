@@ -54,153 +54,23 @@ const CLIENT_ID = (sessionStorage.getItem('malto_cid') || (() => {
 window.addEventListener('error',function(e){var a=document.getElementById('app');if(a)a.innerHTML='<div class="card">오류: '+e.message+'</div>'});
 (function(){
 const C={
-joy:{e:'기쁨',pic:'🎁',img:'joy.png',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','행복','신나','신난','좋'],h:'선물을 받으면 마음이 어떨까요?'},
-sad:{e:'슬픔',pic:'🐹',img:'sad.png',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
-ang:{e:'화남',pic:'🏚️',img:'ang.png',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
-sur:{e:'놀람',pic:'🐛',img:'sur.png',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
+joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','행복','신나','신난','좋'],h:'선물을 받으면 마음이 어떨까요?'},
+sad:{e:'슬픔',pic:'🐹',img:'sad.png',audio:'sad.mp3',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
+ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
+sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
 const $=s=>document.querySelector(s);
 const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'},EM=['기쁨','슬픔','화남','놀람'];
 const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
 const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
 const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:.88,big:1,small:.55};
-const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},PH={},U={},UN={},L=[];
-let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,db=null;
+const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},L=[];
+let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
-const getPicSrc=(c,id,phSrc)=>phSrc||PH[id]||c.img||'';
-const picBlock=(c,id,phSrc)=>{
- const src=getPicSrc(c,id,phSrc);
+const picBlock=c=>{
  const fbHtml=`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`;
- if(!src)return fbHtml;
- return `<img src="${src}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
+ if(!c.img)return fbHtml;
+ return `<img src="${c.img}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
 };
-
-function openMediaDb(){
- return new Promise(resolve=>{
-  if(!window.indexedDB){resolve(null);return}
-  try{
-   const req=indexedDB.open('malto_voice_db',2);
-   req.onupgradeneeded=e=>{
-    const d=e.target.result;
-    if(!d.objectStoreNames.contains('voices'))d.createObjectStore('voices');
-    if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos');
-   };
-   req.onsuccess=e=>{db=e.target.result;resolve(db)};
-   req.onerror=()=>resolve(null);
-  }catch(_){resolve(null)}
- });
-}
-
-async function saveVoiceToDb(id, name, dataUrl){
- U[id]=dataUrl;
- UN[id]=name;
- const d=db||await openMediaDb();
- if(!d)return;
- return new Promise(resolve=>{
-  try{
-   const tx=d.transaction('voices','readwrite');
-   tx.objectStore('voices').put({name,dataUrl},id);
-   tx.oncomplete=()=>resolve(true);
-   tx.onerror=()=>resolve(false);
-  }catch(_){resolve(false)}
- });
-}
-
-async function removeVoiceFromDb(id){
- delete U[id];
- delete UN[id];
- const d=db||await openMediaDb();
- if(!d)return;
- return new Promise(resolve=>{
-  try{
-   const tx=d.transaction('voices','readwrite');
-   tx.objectStore('voices').delete(id);
-   tx.oncomplete=()=>resolve(true);
-   tx.onerror=()=>resolve(false);
-  }catch(_){resolve(false)}
- });
-}
-
-async function savePhotoToDb(id, dataUrl){
- PH[id]=dataUrl;
- const d=db||await openMediaDb();
- if(!d)return;
- return new Promise(resolve=>{
-  try{
-   const tx=d.transaction('photos','readwrite');
-   tx.objectStore('photos').put(dataUrl,id);
-   tx.oncomplete=()=>resolve(true);
-   tx.onerror=()=>resolve(false);
-  }catch(_){resolve(false)}
- });
-}
-
-async function removePhotoFromDb(id){
- delete PH[id];
- const d=db||await openMediaDb();
- if(!d)return;
- return new Promise(resolve=>{
-  try{
-   const tx=d.transaction('photos','readwrite');
-   tx.objectStore('photos').delete(id);
-   tx.oncomplete=()=>resolve(true);
-   tx.onerror=()=>resolve(false);
-  }catch(_){resolve(false)}
- });
-}
-
-async function loadMediaFromDb(){
- const d=await openMediaDb();
- if(!d)return;
- return new Promise(resolve=>{
-  try{
-   const tx=d.transaction(['voices','photos'],'readonly');
-   const vStore=tx.objectStore('voices');
-   const pStore=tx.objectStore('photos');
-   ['joy','sad','ang','sur'].forEach(k=>{
-    const vr=vStore.get(k);
-    vr.onsuccess=()=>{
-     if(vr.result&&vr.result.dataUrl){
-      U[k]=vr.result.dataUrl;
-      UN[k]=vr.result.name||'저장된 AI 음성';
-     }
-    };
-    const pr=pStore.get(k);
-    pr.onsuccess=()=>{
-     if(pr.result&&!PH[k]){
-      PH[k]=pr.result;
-     }
-    };
-   });
-   tx.oncomplete=()=>{render();resolve()};
-   tx.onerror=()=>resolve();
-  }catch(_){resolve()}
- });
-}
-
-function shrinkImageFile(file, maxSide=640, quality=0.78){
- return new Promise((resolve, reject)=>{
-  const reader=new FileReader();
-  reader.onerror=reject;
-  reader.onload=()=>{
-   const img=new Image();
-   img.onerror=reject;
-   img.onload=()=>{
-    let w=img.width, h=img.height;
-    if(w>maxSide||h>maxSide){
-     if(w>=h){h=Math.round(h*(maxSide/w));w=maxSide;}
-     else{w=Math.round(w*(maxSide/h));h=maxSide;}
-    }
-    const cv=document.createElement('canvas');
-    cv.width=w; cv.height=h;
-    const ctx=cv.getContext('2d');
-    ctx.drawImage(img,0,0,w,h);
-    resolve(cv.toDataURL('image/jpeg',quality));
-   };
-   img.src=reader.result;
-  };
-  reader.readAsDataURL(file);
- });
-}
 
 function fb(t,m){S.fb=[t,m];render()}
 function go(k){S.act=(k==='joy'||k==='sad')?2:3;S.i=(k==='sad'||k==='sur')?1:0;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});resetT();render()}
@@ -208,7 +78,7 @@ function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const
 const rd=t=>`<div class="row"><button class="btn" data-a="say" data-t="${t}">🔊 읽어 주기</button></div>`;
 
 function playSpeechFallback(c){
- if(!window.speechSynthesis){fb('no','이 기기에서는 소리 재생이 안 돼요. 교사 설정에서 AI 음성 파일을 불러와 주세요.');return}
+ if(!window.speechSynthesis){fb('no','이 기기에서는 소리 재생이 안 돼요.');return}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(c.line);
  u.lang='ko-KR';
@@ -219,11 +89,11 @@ function playSpeechFallback(c){
 }
 
 function play(){
- const id=cur(),c=C[id];
+ const c=C0();
  if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
  if(window.speechSynthesis){try{speechSynthesis.cancel()}catch(e){}}
- if(U[id]){
-  const au=new Audio(U[id]);
+ if(c.audio){
+  const au=new Audio(c.audio);
   curAudio=au;
   au.play().catch(()=>playSpeechFallback(c));
   return;
@@ -313,6 +183,13 @@ function listenLiveIntoInput(inputId, btnEl, onFinal){
  }
 }
 
+async function toggleRec(cb){
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  mr=new MediaRecorder(st);ch=[];mr.ondataavailable=e=>ch.push(e.data);
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());cb(URL.createObjectURL(new Blob(ch,{type:mr.mimeType})))};
+  mr.start();S.rec=1;render()}catch(e){S.rec=0;fb('no','마이크를 쓸 수 없어요. 아이패드는 Safari 주소창의 aA → 웹 사이트 설정에서 마이크를 허용해 주세요.')}}
+
 function parse(t){const g={};
  if(/빠르|빨라|빨리/.test(t))g.s='fast';else if(/느리|느려|천천/.test(t))g.s='slow';
  if(/높/.test(t))g.p='high';else if(/낮/.test(t))g.p='low';
@@ -343,16 +220,8 @@ const gaToneBoxes=(prefix,vals)=>`
  <div class="trow"><span class="tlbl">크기</span><input type="text" id="${prefix}-l" value="${esc(vals.l||'')}" aria-label="크기 입력"><button class="btn" data-a="gamic" data-p="${prefix}" data-k="l">🎤</button></div>
 `;
 
-function adminPanelHtml(c,id){
- return `<div class="row">
-  <label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label>
-  ${PH[id]?'<button class="btn" data-a="phdel">기본 그림으로 되돌리기</button>':''}
-  <label class="btn">📂 AI 음성 불러오기 (${c.e})<input id="au" type="file" accept="audio/*" hidden></label>
-  ${U[id]?'<button class="btn" data-a="tcdel">AI 음성 지우기</button>':''}
- </div>
- <p>${U[id]?'저장된 AI 음성: <b>'+esc(UN[id]||'불러온 파일')+'</b>':'외부 AI로 만든 음성 파일(mp3, wav 등)을 불러오면 “친구 말투 듣기”에서 재생돼요.'}</p>
- ${U[id]?`<audio controls src="${U[id]}"></audio>`:''}
- ${tbl(L)}`;
+function adminPanelHtml(){
+ return tbl(L);
 }
 
 function render(){
@@ -369,7 +238,7 @@ function render(){
   h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L.filter(x=>x.lv===lv))}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
  }else{
   const stp=['① 감정 고르기','② 말투 고르기','③ 말해 보기'],hp=lv==='다'?`<div class="row">${stp.map((t,i)=>`<span class="chip ${S.st===i?'on':''}${S.st>i?' done':''}">${S.st>i?'✔ ':''}${t}</span>`).join('')}</div>`:lv==='나'?`<p class="dots">${c.e} 상황카드 · ${'⭐'.repeat(S.st)}${'☆'.repeat(3-S.st)}</p>`:`<p class="dots">${c.e} 상황카드 · ${[...stp,'완료'][S.st]}</p>`;
-  h=hp+`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c,id)}</div><p class="sit">${c.sit}</p><div class="row"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
+  h=hp+`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p><div class="row"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
   const inp=t=>`<div class="row"><button class="btn main xl" data-a="mic" data-t="${t}">🎤 말로 답하기</button><input type="text" id="ti" aria-label="답 입력"><button class="btn" data-a="sub" data-t="${t}">확인</button></div>`;
   if(S.st===0){
    h+=`<div class="card"><p class="sit">친구는 어떤 감정일까요?</p>${lv==='나'?rd('친구는 어떤 감정일까요?'):''}`;
@@ -388,10 +257,10 @@ function render(){
  }
  if(S.fb)h+=`<div class="fb ${lv==='다'&&S.fb[0]==='no'?'soft':S.fb[0]}" role="status">${S.fb[1]}</div>`;
  $('#app').innerHTML=h;
- $('#adm').innerHTML=adminPanelHtml(c,id);
+ $('#adm').innerHTML=adminPanelHtml();
 }
 
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
  if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v)}
  else if(a==='big'){S.big=S.big?0:1;render()}
  else if(a==='play')play();
@@ -434,6 +303,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   if(!vs.s.trim()||!vs.p.trim()||!vs.l.trim()){T['가'].fb=['no','빠르기·높낮이·크기 빈칸을 모두 채워 주세요.'];render();return}
   toneS('가',{s:parseOne('s',vs.s),p:parseOne('p',vs.p),l:parseOne('l',vs.l)});
  }
+ else if(a==='rec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();toggleRec(u=>{S.my=u;S.rec=0;render()})}
  else if(a==='good'){stopLiveRec();S.st=3;L.push({lv:S.lv,act:S.act,e:C0().e,et:S.et,tt:S.tt});S.fb=['ok','멋져요! 말투로 감정을 잘 표현했어요. 👏'];render()}
  else if(a==='again'){stopLiveRec();S.my=null;S.fb=null;render()}
  else if(a==='next'){stopLiveRec();const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n])}
@@ -448,36 +318,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   });
  }
  else if(a==='ssub'){stopLiveRec();const v=(document.getElementById('ti-'+d.l)||{}).value||'';if(!v.trim()){T[d.l].fb=['no','먼저 말하거나 써 주세요.'];render();return}d.t==='emo'?emoS(d.l,v):toneS(d.l,parse(v))}
+ else if(a==='srec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다른 친구가 녹음 중이에요.');return}S.recLv=d.l;toggleRec(u=>{T[d.l].my=u;render()})}
  else if(a==='sgood'){stopLiveRec();const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
  else if(a==='sagain'){stopLiveRec();T[d.l].my=null;render()}
  else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';go(cur())}
  else if(a==='sphase'){stopLiveRec();S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}
  else if(a==='shelp'){T['나'].help=1;render()}
- else if(a==='phdel'){await removePhotoFromDb(cur());LS='';render()}
- else if(a==='tcdel'){await removeVoiceFromDb(cur());render()}
-});
-
-document.addEventListener('change',async e=>{
- const id=cur();
- if(e.target.id==='ph'){
-  const f=e.target.files[0];if(!f)return;
-  try{
-   const smallUrl=await shrinkImageFile(f);
-   await savePhotoToDb(id,smallUrl);
-   LS='';
-   render();
-  }catch(_){
-   const r=new FileReader();
-   r.onload=async()=>{await savePhotoToDb(id,r.result);LS='';render()};
-   r.readAsDataURL(f);
-  }
- }else if(e.target.id==='au'){
-  const f=e.target.files[0];if(!f)return;
-  const fname=f.name;
-  const r=new FileReader();
-  r.onload=async()=>{await saveVoiceToDb(id,fname,r.result);render()};
-  r.readAsDataURL(f);
- }
 });
 
 let T;const nt=()=>({st:0,ok:0,help:0,et:0,tt:0,sel:{},raw:{},fb:null,my:null});
@@ -516,12 +362,12 @@ function renderSplit(){
  let h='';
  if(S.i>=ids.length)h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
  else{
-  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c,id)}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
+  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
   if(S.fb)h+=`<div class="fb ${S.fb[0]}" role="status">${S.fb[1]}</div>`;
   h+=S.ph<2?`<div class="row"><button class="btn main" data-a="sphase">다음 단계 ▶</button></div>`:`<div class="row"><button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button></div>`;
  }
  $('#app').innerHTML=h;
- $('#adm').innerHTML=adminPanelHtml(c,id);
+ $('#adm').innerHTML=adminPanelHtml();
 }
 
 let PEERS=[], LS='', CONNECTED=false;
@@ -560,7 +406,7 @@ async function pullPeers(){
 }
 
 function sync(o){pushPresence(o)}
-const cardH=(c,id,pl,phSrc)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c,id,phSrc)}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
+const cardH=(c,pl)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
 function pt(l){
  const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
  const p=d.find(x=>x.card===cur());
@@ -573,19 +419,17 @@ function renderT(){
  $('.w').classList.add('wide');
  $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
  $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 구글 스크립트 연결됨':'⚪ 연결 확인 중'}`;
- $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,id,1,PH[id])+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${['① 감정 고르기','② 말투 고르기','③ 말해 보기'][S.ph]} 단계</p><button class="btn main" data-a="${S.ph<2?'sphase':'next'}">${S.ph<2?'다음 단계 ▶':(id==='sur'?'마치기 ▶':'다음 카드 ▶')}</button></div>`;
- $('#adm').innerHTML=adminPanelHtml(c,id);
- sync({r:'T',card:id,ph:S.ph,dn:dn?1:0,phImg:PH[id]||null});
+ $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${['① 감정 고르기','② 말투 고르기','③ 말해 보기'][S.ph]} 단계</p><button class="btn main" data-a="${S.ph<2?'sphase':'next'}">${S.ph<2?'다음 단계 ▶':(id==='sur'?'마치기 ▶':'다음 카드 ▶')}</button></div>`;
+ $('#adm').innerHTML=adminPanelHtml();
+ sync({r:'T',card:id,ph:S.ph,dn:dn?1:0});
 }
 function renderS(){
  setAdminVisible(false);
  const l=S.role,ids=ACT[S.act],id=cur(),c=C[id],t=T[l];
- const tp=PEERS.map(p=>p.presence).find(p=>p&&p.r==='T'&&p.card===id);
- const activePh=(tp&&tp.phImg)?tp.phImg:PH[id];
  $('.w').classList.remove('wide');
  $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
  $('#lvd').textContent='';$('#adm').innerHTML='';
- $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,id,0,activePh)+pn(l);
+ $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,0)+pn(l);
  sync({r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===2)?1:0});
 }
 function renderPick(){
@@ -604,7 +448,7 @@ function follow(){
 }
 
 const H0={teacher:'T',ga:'가',na:'나',da:'다'}[location.hash.slice(1)];if(H0)S.role=H0;
-resetT();render();loadMediaFromDb();
+resetT();render();
 if(hasGas()){
  pullPeers();
  setInterval(pullPeers,1500);
