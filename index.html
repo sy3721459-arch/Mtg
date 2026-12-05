@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>말투 탐험대</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1f2430;--cd:#fff;--ln:#e4e7ec;--pr:#3b5bdb;--ok:#2b9a66;--no:#d9534f;--sf:#eef1fb;--mt:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14161a;--fg:#e8eaee;--cd:#1d2026;--ln:#2e323b;--pr:#8ea2ff;--ok:#5cc99a;--no:#ff8a80;--sf:#232a40;--mt:#0e1116}}
+:root[data-theme=dark]{--bg:#14161a;--fg:#e8eaee;--cd:#1d2026;--ln:#2e323b;--pr:#8ea2ff;--ok:#5cc99a;--no:#ff8a80;--sf:#232a40;--mt:#0e1116}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--fg);font:calc(18px*var(--fs,1))/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:20px 16px 40px}.sp{flex-basis:100%;height:0;margin:0}
+h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-align:center}
+.goal{opacity:.75;margin:0 0 14px;font-size:.9em}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.btn{touch-action:manipulation;min-height:52px;padding:8px 18px;border:1px solid var(--ln);border-radius:12px;background:var(--cd);color:var(--fg);font:inherit;font-weight:400;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.btn.on,.btn.sel{border-color:var(--pr);background:var(--sf);color:var(--pr);box-shadow:0 0 0 1px var(--pr)}
+.btn.main{background:var(--pr);color:var(--mt);border-color:var(--pr)}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0}
+.pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:150px;padding:16px;background:var(--bg);border-radius:12px;overflow:hidden}
+.pic img{max-width:100%;max-height:140px;border-radius:8px}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
+.sit{font-size:1.15em;font-weight:500;text-align:center;margin:10px 0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.ico{font-size:2em;display:block}
+.fb{padding:12px 14px;border-radius:12px;margin:12px 0;font-weight:400}
+.fb.ok{background:var(--ok);color:var(--mt)}.fb.no{background:var(--no);color:var(--mt)}.fb.soft{background:var(--sf);color:var(--fg)}
+.ax{margin:10px 0}.ax b{display:block;margin-bottom:4px;font-weight:500}
+input[type=text]{min-height:52px;font:inherit;padding:0 12px;border-radius:12px;border:1px solid var(--ln);background:var(--cd);color:var(--fg);flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%;font-size:.85em}td,th{border:1px solid var(--ln);padding:4px 6px;text-align:center}
+details{margin:8px 0}summary{cursor:pointer;font-weight:500}
+.dots{font-size:.9em;opacity:.85}.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--ln);font-size:.9em}.chip.on{border-color:var(--pr);background:var(--sf);color:var(--pr)}.chip.done{opacity:.6}.xl{flex:1 1 100%;min-height:76px;font-size:1.15em}.w.wide{max-width:1180px}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:start}.pn{margin:0}.tq{background:var(--sf);text-align:center}.r{margin:6px 0}.pn h3{margin:0 0 6px;font-size:1.05em;font-weight:500}.pn .opts{grid-template-columns:1fr 1fr}.pn .sit{font-size:1.05em}.pn .opts .btn{min-height:72px;display:flex;align-items:center;justify-content:center;gap:8px}.pn .ico{font-size:1.6em;display:inline}.pn .xl{min-height:72px}.pn .row .btn{min-height:56px}
+audio{width:100%;margin:6px 0}
+</style></head><body>
+<div class="w">
+<h1>말투 탐험대</h1>
+<div class="goal"><b style="font-weight:500">학습목표</b> 상황에 적절한 말투를 활용하여 감정을 표현할 수 있다.</div>
+<div class="row" id="ctl"></div>
+<div class="dots" id="lvd"></div>
+<div id="app"></div>
+<details><summary>⚙️ 교사 설정 · 활동 기록</summary><div id="adm"></div></details>
+</div>
+<script>
+// 여기에 배포한 Google Apps Script 웹 앱 URL을 입력하세요.
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyvAjA-w1RX3Svf9G9Vpc_iTzXNRyT9ybAHPnB-5SOrDtGLbUJOGqBE-pjRlwsESSo/exec';
+const ROOM_CODE = new URLSearchParams(location.search).get('room') || 'class1';
+const CLIENT_ID = (sessionStorage.getItem('malto_cid') || (() => {
+  const id = 'p_' + Math.random().toString(36).slice(2, 10);
+  sessionStorage.setItem('malto_cid', id);
+  return id;
+})());
+
+window.addEventListener('error',function(e){var a=document.getElementById('app');if(a)a.innerHTML='<div class="card">오류: '+e.message+'</div>'});
+(function(){
+const C={
+joy:{e:'기쁨',pic:'🎁',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','행복','신나','신난','좋'],h:'선물을 받으면 마음이 어떨까요?'},
+sad:{e:'슬픔',pic:'🐹',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
+ang:{e:'화남',pic:'🏚️',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
+sur:{e:'놀람',pic:'🐛',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
+const $=s=>document.querySelector(s);
+const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'},EM=['기쁨','슬픔','화남','놀람'];
+const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
+const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
+const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.4,slow:.6,high:1.7,low:.5,big:1,small:.35};
+const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},PH={},U={},L=[];
+let mr,ch=[];
+const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
+function fb(t,m){S.fb=[t,m];render()}
+function go(k){S.act=(k==='joy'||k==='sad')?2:3;S.i=(k==='sad'||k==='sur')?1:0;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});resetT();render()}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.85;speechSynthesis.speak(u)}
+const rd=t=>`<div class="row"><button class="btn" data-a="say" data-t="${t}">🔊 읽어 주기</button></div>`;
+function play(){const id=cur(),c=C[id];if(U[id]){new Audio(U[id]).play();return}
+ if(!window.speechSynthesis){fb('no','이 기기에서는 소리 재생이 안 돼요. 교사 목소리를 녹음해 주세요.');return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(c.line);u.lang='ko-KR';u.rate=P[c.v.s];u.pitch=P[c.v.p];u.volume=P[c.v.l];speechSynthesis.speak(u)}
+function listen(cb){const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){fb('no','이 브라우저는 음성 인식이 안 돼요. 입력칸을 누르고 키보드의 🎤(받아쓰기)로 말하거나 글자로 써 주세요.');return}
+ const r=new R();r.lang='ko-KR';r.onresult=e=>cb(e.results[0][0].transcript);r.onerror=()=>fb('no','잘 못 들었어요. 다시 말해 볼까요?');r.start();fb('ok','🎤 듣고 있어요… 말해 보세요!')}
+async function toggleRec(cb){
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  mr=new MediaRecorder(st);ch=[];mr.ondataavailable=e=>ch.push(e.data);
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());cb(URL.createObjectURL(new Blob(ch,{type:mr.mimeType})))};
+  mr.start();S.rec=1;render()}catch(e){S.rec=0;fb('no','마이크를 쓸 수 없어요. 아이패드는 Safari 주소창의 aA → 웹 사이트 설정에서 마이크를 허용해 주세요.')}}
+function parse(t){const g={};
+ if(/빠르|빨라|빨리/.test(t))g.s='fast';else if(/느리|느려|천천/.test(t))g.s='slow';
+ if(/높/.test(t))g.p='high';else if(/낮/.test(t))g.p='low';
+ if(/크/.test(t))g.l='big';else if(/작/.test(t))g.l='small';return g}
+function emo(a){const c=C0();S.et++;a=a.trim();
+ const ok=a===c.e||(S.lv==='가'&&c.syn.some(w=>a.includes(w)));
+ if(ok){S.st=1;S.fb=['ok',`맞아요! 친구는 ${c.e}을 느끼고 있어요. ${F[c.e]}`]}
+ else if(S.et>=2){S.st=1;S.fb=['no',`정답은 “${c.e}”이에요. 이제 친구의 말투를 알아봐요.`]}
+ else S.fb=['no',S.lv==='다'?'다시 한 번 들어 볼까요? 🔊':'힌트: '+c.h+' 🔊 말투를 한 번 더 들어 봐도 좋아요.'];
+ render()}
+function tone(g){const c=C0();S.tt++;
+ const bad=AX.filter(x=>g[x[0]]!==c.v[x[0]]),ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
+ if(!bad.length){S.st=2;S.fb=['ok',`정답이에요! 친구는 ${ans} 말했어요.`]}
+ else if(S.tt>=2){S.st=2;S.fb=['no',`정답은 “${ans}”예요. 이제 이 말투로 직접 말해 봐요.`]}
+ else S.fb=['no',`다시 귀 기울여 볼 부분: ${bad.map(x=>x[1]).join(', ')}. 🔊 버튼을 눌러 한 번 더 들어 보세요.`];
+ render()}
+const tbl=a=>a.length?`<table><tr><th>수준</th><th>감정</th><th>감정 시도</th><th>말투 시도</th></tr>${a.map(x=>`<tr><td>${x.lv}</td><td>${x.e}</td><td>${x.et}</td><td>${x.tt}</td></tr>`).join('')}</table><p>시도 1회 = 한 번에 정답</p>`:'<p>아직 기록이 없어요.</p>';
+
+function render(){
+ if(S.split){!S.role?renderPick():S.role==='L'?renderSplit():S.role==='T'?renderT():renderS();return}
+ document.querySelector('.w').classList.remove('wide');
+ document.documentElement.style.setProperty('--fs',S.big?1.25:1);
+ const ids=ACT[S.act],lv=S.lv,c=C0(),id=cur();
+ $('#ctl').innerHTML=['가','나','다'].map(v=>`<button class="btn ${lv===v?'on':''}" data-a="lv" data-v="${v}">${v} 수준</button>`).join('')+'<span class="sp"></span>'+['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+`<button class="btn" data-a="mode">👥 함께 하기</button>`;
+ $('#lvd').textContent='학습지원 · '+({가:'말하면 자동으로 입력돼요 · “다음”도 말로 넘겨요',나:'글을 읽어 줘요 · 별로 진행을 보여 줘요',다:'그림 단서 · 순서 안내 · 2개 중에서 고르기'})[lv];
+ let h='';
+ if(S.i>=ids.length){
+  h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L.filter(x=>x.lv===lv))}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
+ }else{
+  const stp=['① 감정 고르기','② 말투 고르기','③ 말해 보기'],hp=lv==='다'?`<div class="row">${stp.map((t,i)=>`<span class="chip ${S.st===i?'on':''}${S.st>i?' done':''}">${S.st>i?'✔ ':''}${t}</span>`).join('')}</div>`:lv==='나'?`<p class="dots">${c.e} 상황카드 · ${'⭐'.repeat(S.st)}${'☆'.repeat(3-S.st)}</p>`:`<p class="dots">${c.e} 상황카드 · ${[...stp,'완료'][S.st]}</p>`;
+  h=hp+`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${PH[id]?`<img src="${PH[id]}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p><div class="row"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
+  const inp=t=>`<div class="row"><button class="btn main xl" data-a="mic" data-t="${t}">🎤 말로 답하기</button><input type="text" id="ti" placeholder="글로 써도 돼요" aria-label="답 입력"><button class="btn" data-a="sub" data-t="${t}">확인</button></div>`;
+  if(S.st===0){
+   h+=`<div class="card"><p class="sit">친구는 어떤 감정일까요?</p>${lv==='나'?rd('친구는 어떤 감정일까요?'):''}`;
+   if(lv==='가')h+=inp('emo');
+   else{const o=lv==='나'?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]);
+    h+=`<div class="opts">${o.map(n=>`<button class="btn" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`}
+   h+='</div>';
+  }else if(S.st===1){
+   h+=`<div class="card"><p class="sit">친구는 어떻게 말했을까요?</p>${lv==='나'?rd('친구는 어떻게 말했을까요?'):''}`;
+   if(lv==='가')h+=`<p>빠르기·높낮이·크기를 말해 보세요. 예) “느리고 높고 작게”</p>`+inp('tone');
+   else h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+'<button class="btn main" data-a="chk">✅ 정답 확인</button>';
+   h+='</div>';
+  }else if(S.st===2){
+   h+=`<div class="card"><p class="sit">이제 친구가 되어 말해 볼까요?<br>예) “${c.line}”</p>${lv==='다'?'<div class="row"><button class="btn" data-a="play">🔊 먼저 듣고 따라 말해요</button></div>':''}<div class="row"><button class="btn main" data-a="rec">${S.rec?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${S.my?`<audio controls src="${S.my}"></audio><p>내 목소리를 들어 보고 골라 보세요.</p><div class="row"><button class="btn main" data-a="good">👍 잘 말했어요</button><button class="btn" data-a="again">🔁 다시 해 볼래요</button></div>`:''}</div>`;
+  }else h+=`<div class="row"><button class="btn main" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>${lv==='가'?'<button class="btn xl" data-a="mic" data-t="next">🎤 “다음”이라고 말해요</button>':''}</div>`;
+ }
+ if(S.fb)h+=`<div class="fb ${lv==='다'&&S.fb[0]==='no'?'soft':S.fb[0]}" role="status">${S.fb[1]}</div>`;
+ $('#app').innerHTML=h;
+ $('#adm').innerHTML=`<div class="row"><label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label><button class="btn" data-a="tcrec">${S.rec?'⏹ 멈추기':'🎙 교사 목소리 녹음 ('+c.e+')'}</button>${U[id]?'<button class="btn" data-a="tcdel">녹음 지우기</button>':''}</div><p>교사 목소리를 녹음하면 “친구 말투 듣기”에서 합성음 대신 재생돼요.</p>${tbl(L)}`;
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
+ if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v)}
+ else if(a==='big'){S.big=S.big?0:1;render()}
+ else if(a==='play')play();
+ else if(a==='say')say(d.t);
+ else if(a==='pick'){S.sel[d.k]=d.v;S.fb=null;render()}
+ else if(a==='opt')emo(d.v);
+ else if(a==='mic')listen(t=>{if(d.t==='emo')emo(t);else if(d.t==='tone')tone(parse(t));else if(/다음|넘|계속|마치/.test(t))document.querySelector('[data-a=next]').click();else fb('no','“다음”이라고 말해 보세요.')});
+ else if(a==='sub'){const t=($('#ti')||{}).value||'';if(!t.trim()){fb('no','먼저 말하거나 써 주세요.');return}d.t==='emo'?emo(t):tone(parse(t))}
+ else if(a==='chk'){if(AX.some(x=>!S.sel[x[0]])){fb('no','세 가지(빠르기·높낮이·크기)를 모두 골라 주세요.');return}tone(S.sel)}
+ else if(a==='rec'){if(window.speechSynthesis)speechSynthesis.cancel();toggleRec(u=>{S.my=u;S.rec=0;render()})}
+ else if(a==='good'){S.st=3;L.push({lv:S.lv,act:S.act,e:C0().e,et:S.et,tt:S.tt});S.fb=['ok','멋져요! 말투로 감정을 잘 표현했어요. 👏'];render()}
+ else if(a==='again'){S.my=null;S.fb=null;render()}
+ else if(a==='next'){const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n])}
+ else if(a==='mode'){S.split=S.split?0:1;go(cur())}
+ else if(a==='sopt')emoS(d.l,d.v);
+ else if(a==='spick'){T[d.l].sel[d.k]=d.v;T[d.l].fb=null;render()}
+ else if(a==='schk'){const t=T[d.l];if(AX.some(x=>!t.sel[x[0]])){t.fb=['no','세 가지를 모두 고르세요.'];render();return}toneS(d.l,t.sel)}
+ else if(a==='smic')listen(x=>{d.t==='emo'?emoS(d.l,x):toneS(d.l,parse(x))});
+ else if(a==='ssub'){const v=(document.getElementById('ti-'+d.l)||{}).value||'';if(!v.trim()){T[d.l].fb=['no','먼저 말하거나 써 주세요.'];render();return}d.t==='emo'?emoS(d.l,v):toneS(d.l,parse(v))}
+ else if(a==='srec'){if(window.speechSynthesis)speechSynthesis.cancel();if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다른 친구가 녹음 중이에요.');return}S.recLv=d.l;toggleRec(u=>{T[d.l].my=u;render()})}
+ else if(a==='sgood'){const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
+ else if(a==='sagain'){T[d.l].my=null;render()}
+ else if(a==='role'){S.role=d.v||null;LS='';go(cur())}
+ else if(a==='sphase'){S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0});S.fb=null;render()}
+ else if(a==='shelp'){T['나'].help=1;render()}
+ else if(a==='tcrec')toggleRec(u=>{U[cur()]=u;S.rec=0;render()});
+ else if(a==='tcdel'){delete U[cur()];render()}
+});
+
+document.addEventListener('change',e=>{if(e.target.id!=='ph')return;const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{PH[cur()]=r.result;render()};r.readAsDataURL(f)});
+
+let T;const nt=()=>({st:0,ok:0,help:0,et:0,tt:0,sel:{},fb:null,my:null});
+function resetT(){T={가:nt(),나:nt(),다:nt()};S.ph=0}
+const inpS=(l,t)=>`<div class="row"><button class="btn main xl" data-a="smic" data-l="${l}" data-t="${t}">🎤 말로 답하기</button><input type="text" id="ti-${l}" placeholder="글로 써도 돼요" aria-label="${l} 수준 답 입력"><button class="btn" data-a="ssub" data-l="${l}" data-t="${t}">확인</button></div>`;
+function emoS(l,a){const c=C0(),t=T[l];t.et++;a=a.trim();t.e=[a.slice(0,20),(a===c.e||(l==='가'&&c.syn.some(w=>a.includes(w))))?1:0];
+ const ok=a===c.e||(l==='가'&&c.syn.some(w=>a.includes(w)));
+ if(ok){t.ok=1;t.fb=['ok',`맞아요! ${c.e}이에요. ${F[c.e]}`]}
+ else if(t.et>=2){t.ok=1;t.fb=['no',`정답은 “${c.e}”이에요.`]}
+ else t.fb=['no',l==='다'?'다시 한 번 들어 볼까요? 🔊':'힌트: '+c.h];
+ S.fb=null;render()}
+function toneS(l,g){const c=C0(),t=T[l];t.tt++;t.t=[AX.map(x=>N[g[x[0]]]||'?').join('·'),AX.every(x=>g[x[0]]===c.v[x[0]])?1:0];
+ const bad=AX.filter(x=>g[x[0]]!==c.v[x[0]]),ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
+ if(!bad.length){t.ok=1;t.fb=['ok',`정답이에요! ${ans}`]}
+ else if(t.tt>=2){t.ok=1;t.fb=['no',`정답은 “${ans}”예요.`]}
+ else t.fb=['no',`다시 들어 볼 부분: ${bad.map(x=>x[1]).join(', ')}`];
+ S.fb=null;render()}
+function pn(l){const c=C0(),t=T[l],q=(t.st=S.ph)===0?'친구는 어떤 감정일까요?':'친구는 어떻게 말했을까요?';
+ let h=`<div class="card pn"><h3>${l} 수준</h3>`;
+ h+=`<p class="dots">${{가:'🎤 말로 답해요',나:'👆 보기에서 골라요',다:'🖼️ 그림을 보고 골라요'}[l]}</p>`;
+ if(t.st<2)h+=`<p class="sit">${q}</p>`;
+ if(t.ok){h+='<p class="dots">✔ 완료 · 친구들을 기다려요</p>'}
+ else if(t.st===0){h+=l==='가'?inpS(l,'emo'):`<div class="opts">${(l==='나'&&!t.help?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]])).map(n=>`<button class="btn" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`}
+ else if(t.st===1){h+=l==='가'?'<p>예) “느리고 높고 작게”</p>'+inpS(l,'tone'):AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+`<button class="btn main" data-a="schk" data-l="${l}">✅ 정답 확인</button>`}
+ else if(t.st===2){const rc=mr&&mr.state==='recording'&&S.recLv===l;h+=`<p class="sit">친구가 되어 말해 볼까요?</p><div class="row"><button class="btn main" data-a="srec" data-l="${l}">${rc?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${t.my?`<audio controls src="${t.my}"></audio><div class="row"><button class="btn main" data-a="sgood" data-l="${l}">👍 잘 말했어요</button><button class="btn" data-a="sagain" data-l="${l}">🔁 다시</button></div>`:''}`}
+ else h+='<div class="fb ok">✔ 완료</div>';
+ if(l==='나'&&S.ph===0&&!t.ok&&!t.help)h+='<div class="row"><button class="btn" data-a="shelp">🙋 도움</button></div>';
+ if(t.fb)h+=`<div class="fb ${l==='다'&&t.fb[0]==='no'?'soft':t.fb[0]}" role="status">${t.fb[1]}</div>`;
+ return h+'</div>'}
+function renderSplit(){
+ const ids=ACT[S.act],id=cur(),c=C[id];
+ $('.w').classList.add('wide');
+ $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="mode">한 명씩 하기</button>';
+ $('#lvd').textContent='';
+ let h='';
+ if(S.i>=ids.length)h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
+ else{
+  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${PH[id]?`<img src="${PH[id]}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
+  if(S.fb)h+=`<div class="fb ${S.fb[0]}" role="status">${S.fb[1]}</div>`;
+  h+=S.ph<2?`<div class="row"><button class="btn main" data-a="sphase">다음 단계 ▶</button></div>`:`<div class="row"><button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button></div>`;
+ }
+ $('#app').innerHTML=h;
+ $('#adm').innerHTML=`<div class="row"><label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label><button class="btn" data-a="tcrec">🎙 교사 목소리 녹음 (${c.e})</button>${U[id]?'<button class="btn" data-a="tcdel">녹음 지우기</button>':''}</div><p>교사 목소리를 녹음하면 “친구 말투 듣기”에서 합성음 대신 재생돼요.</p>${tbl(L)}`;
+}
+
+let PEERS=[], LS='', CONNECTED=false;
+const hasGas=()=>typeof GAS_URL==='string'&&GAS_URL.startsWith('https://script.google.com/macros/s/');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+async function pushPresence(o){
+ if(!hasGas()||!S.role||S.role==='L')return;
+ const j=JSON.stringify(o);
+ if(j===LS)return;
+ LS=j;
+ try{
+  await fetch(GAS_URL,{
+   method:'POST',
+   mode:'no-cors',
+   headers:{'Content-Type':'text/plain;charset=utf-8'},
+   body:JSON.stringify({room:ROOM_CODE,clientId:CLIENT_ID,presence:o})
+  });
+  CONNECTED=true;
+ }catch(e){CONNECTED=false}
+}
+
+async function pullPeers(){
+ if(!hasGas())return;
+ try{
+  const sep=GAS_URL.includes('?')?'&':'?';
+  const res=await fetch(`${GAS_URL}${sep}room=${encodeURIComponent(ROOM_CODE)}&_=${Date.now()}`);
+  const data=await res.json();
+  if(data&&data.ok&&Array.isArray(data.peers)){
+   PEERS=data.peers;
+   CONNECTED=true;
+   if(S.role==='T'||!S.role)render();
+   else follow();
+  }
+ }catch(e){CONNECTED=false}
+}
+
+function sync(o){pushPresence(o)}
+const cardH=(c,id,pl)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${PH[id]?`<img src="${PH[id]}" alt="${c.sit}">`:`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
+function pt(l){
+ const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
+ const p=d.find(x=>x.card===cur());
+ const row=(n,v)=>`<p class="r">${n}: ${v?esc(v[0])+(v[1]?' ✅':' ❌'):'—'}</p>`;
+ return `<div class="card pn"><h3>${l} 수준 ${d.length?'🟢':'⚪'}</h3>${p?row('감정',p.e)+row('말투',p.t)+`<p class="r">말해 보기: ${p.s?'✅':'—'}</p>`:`<p class="dots">${d.length?'반응을 기다려요':'패드 연결을 기다려요'}</p>`}</div>`;
+}
+function renderT(){
+ const ids=ACT[S.act],id=cur(),c=C[id],dn=S.i>=ids.length;
+ $('.w').classList.add('wide');
+ $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
+ $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 구글 스크립트 연결됨':'⚪ 연결 확인 중'}`;
+ $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,id,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${['① 감정 고르기','② 말투 고르기','③ 말해 보기'][S.ph]} 단계</p><button class="btn main" data-a="${S.ph<2?'sphase':'next'}">${S.ph<2?'다음 단계 ▶':(id==='sur'?'마치기 ▶':'다음 카드 ▶')}</button></div>`;
+ $('#adm').innerHTML=`<div class="row"><label class="btn">📷 사진 바꾸기 (${c.e})<input id="ph" type="file" accept="image/*" hidden></label><button class="btn" data-a="tcrec">🎙 교사 목소리 녹음 (${c.e})</button>${U[id]?'<button class="btn" data-a="tcdel">녹음 지우기</button>':''}</div>`;
+ sync({r:'T',card:id,ph:S.ph,dn:dn?1:0});
+}
+function renderS(){
+ const l=S.role,ids=ACT[S.act],id=cur(),c=C[id],t=T[l];
+ $('.w').classList.remove('wide');
+ $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
+ $('#lvd').textContent='';$('#adm').innerHTML='';
+ $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,id,0)+pn(l);
+ sync({r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===2)?1:0});
+}
+function renderPick(){
+ $('.w').classList.remove('wide');$('#ctl').innerHTML='';$('#lvd').textContent='';$('#adm').innerHTML='';
+ $('#app').innerHTML=`<div class="card"><p class="sit">이 기기는 무엇으로 쓸까요?</p><div class="opts">${[['T','교사 화면 (전자칠판)'],['가','가 수준 패드'],['나','나 수준 패드'],['다','다 수준 패드'],['L','한 화면에서 하기']].map(x=>`<button class="btn" data-a="role" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><p class="dots">${hasGas()?'🟢 구글 스크립트 설정됨 (방: '+esc(ROOM_CODE)+')':'⚪ GAS_URL 미입력 (한 화면에서 하기만 가능)'}</p></div>`;
+}
+function follow(){
+ if(!hasGas()||!S.role||S.role==='T'||S.role==='L')return;
+ const tp=PEERS.map(p=>p.presence).find(p=>p&&p.r==='T');
+ if(!tp)return;
+ if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
+ if(tp.card!==cur()||S.i>=2){go(tp.card);S.ph=tp.ph;render();return}
+ if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0});render()}
+}
+
+const H0={teacher:'T',ga:'가',na:'나',da:'다'}[location.hash.slice(1)];if(H0)S.role=H0;
+resetT();render();
+if(hasGas()){
+ pullPeers();
+ setInterval(pullPeers,1500);
+}
+})();
+</script></body></html>
