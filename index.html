@@ -301,14 +301,12 @@ function parseOne(k,t){
 function emo(a){const c=C0();S.et++;a=a.trim();
  const ok=a===c.e||(S.lv==='가'&&c.syn.some(w=>a.includes(w)));
  if(ok){S.st=2;S.fb=['ok',`맞아요! 친구는 ${c.e}을 느끼고 있어요. ${F[c.e]}`]}
- else if(S.et>=2){S.st=2;S.fb=['no',`정답은 “${c.e}”이에요. 이제 친구의 말투를 알아봐요.`]}
- else S.fb=['no',S.lv==='다'?'다시 한 번 들어 볼까요? 🔊':'힌트: '+c.h+' 🔊 말투를 한 번 더 들어 봐도 좋아요.'];
+ else S.fb=['no',S.lv==='다'?'다시 한 번 들어 볼까요? 🔊':'힌트: '+c.h+' · 한 번 더 골라 봐요!'];
  render()}
 function tone(g){const c=C0();S.tt++;
  const bad=AX.filter(x=>g[x[0]]!==c.v[x[0]]),ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
  if(!bad.length){S.st=3;S.fb=['ok',`정답이에요! 친구는 ${ans} 말했어요.`]}
- else if(S.tt>=2){S.st=3;S.fb=['no',`정답은 “${ans}”예요. 이제 이 말투로 직접 말해 봐요.`]}
- else S.fb=['no',`다시 귀 기울여 볼 부분: ${bad.map(x=>x[1]).join(', ')}. 🔊 버튼을 눌러 한 번 더 들어 보세요.`];
+ else S.fb=['no',`다시 들어 볼 부분: ${bad.map(x=>x[1]).join(', ')}. 다시 한 번 해 봐요!`];
  render()}
 const tbl=a=>a.length?`<table><tr><th>수준</th><th>감정</th><th>감정 시도</th><th>말투 시도</th></tr>${a.map(x=>`<tr><td>${x.lv}</td><td>${x.e}</td><td>${x.et}</td><td>${x.tt}</td></tr>`).join('')}</table><p>시도 1회 = 한 번에 정답</p>`:'<p>아직 기록이 없어요.</p>';
 
@@ -346,11 +344,11 @@ function render(){
    if(lv==='가')h+=inp('emo');
    else{const o=lv==='나'?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]);
     h+=`<div class="opts">${o.map(n=>`<button class="btn" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`}
-   h+=`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button></div></div>`;
+   h+=`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?'<button class="btn" data-a="retry1">🔁 다시 해 보기</button>':''}</div></div>`;
   }else if(S.st===2){
    h+=`<div class="card"><p class="sit">친구는 어떻게 말했을까요?</p>${lv==='나'?rd('친구는 어떻게 말했을까요?'):''}`;
-   if(lv==='가')h+=gaToneBoxes('ga1',S.sel)+`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button><button class="btn main" data-a="gachk1">✅ 정답 확인</button></div>`;
-   else h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button><button class="btn main" data-a="chk">✅ 정답 확인</button></div>`;
+   if(lv==='가')h+=gaToneBoxes('ga1',S.sel)+`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?'<button class="btn" data-a="retry1">🔁 다시 해 보기</button>':''}<button class="btn main" data-a="gachk1">✅ 정답 확인</button></div>`;
+   else h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?'<button class="btn" data-a="retry1">🔁 다시 해 보기</button>':''}<button class="btn main" data-a="chk">✅ 정답 확인</button></div>`;
    h+='</div>';
   }else if(S.st===3){
    h+=`<div class="card"><p class="sit">이제 친구가 되어 말해 볼까요?<br>예) “${c.line}”</p>${lv==='다'?'<div class="row"><button class="btn" data-a="play">🔊 먼저 듣고 따라 말해요</button></div>':''}<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button><button class="btn main" data-a="rec">${S.rec?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${S.my?`<audio controls playsinline src="${S.my}"></audio><p>내 목소리를 들어 보고 골라 보세요.</p><div class="row"><button class="btn main" data-a="good">👍 잘 말했어요</button><button class="btn" data-a="again">🔁 다시 해 볼래요</button></div>`:''}</div>`;
@@ -368,6 +366,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='say')say(d.t);
  else if(a==='s1start'){stopLiveRec();S.st=1;S.fb=null;render()}
  else if(a==='s1prev'){stopLiveRec();if(S.st>0){S.st--;S.fb=null;render()}}
+ else if(a==='retry1'){stopLiveRec();S.sel={};S.fb=null;render()}
  else if(a==='pick'){S.sel[d.k]=d.v;S.fb=null;render()}
  else if(a==='opt')emo(d.v);
  else if(a==='mic'){
@@ -420,7 +419,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='rec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();toggleRec(u=>{S.my=u;S.rec=0;render()})}
  else if(a==='good'){stopLiveRec();S.st=4;L.push({lv:S.lv,act:S.act,e:C0().e,et:S.et,tt:S.tt});S.fb=['ok','멋져요! 말투로 감정을 잘 표현했어요. 👏'];render()}
  else if(a==='again'){stopLiveRec();S.my=null;S.fb=null;render()}
- else if(a==='next'){stopLiveRec();const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n])}
+ else if(a==='next'){stopLiveRec();const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n]);if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}
  else if(a==='mode'){stopLiveRec();S.split=S.split?0:1;go(cur())}
  else if(a==='sopt')emoS(d.l,d.v);
  else if(a==='spick'){T[d.l].sel[d.k]=d.v;T[d.l].fb=null;render()}
@@ -441,6 +440,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  }
  else if(a==='sgood'){stopLiveRec();const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
  else if(a==='sagain'){stopLiveRec();T[d.l].my=null;render()}
+ else if(a==='sretry'){stopLiveRec();T[d.l].sel={};T[d.l].raw={};T[d.l].fb=null;render()}
  else if(a==='role'){
   stopLiveRec();
   if(!d.v && S.role && !confirm('역할 선택 화면으로 돌아갈까요?'))return;
@@ -451,8 +451,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   go(cur());
   if(hasGas() && S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
  }
- else if(a==='sphase'){stopLiveRec();if(S.ph<3){S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}}
- else if(a==='sprev'){stopLiveRec();if(S.ph>0){S.ph--;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}}
+ else if(a==='sphase'){stopLiveRec();if(S.ph<3){S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render();if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}}
+ else if(a==='sprev'){stopLiveRec();if(S.ph>0){S.ph--;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render();if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}}
  else if(a==='shelp'){T['나'].help=1;render()}
 });
 
@@ -462,14 +462,12 @@ const inpS=(l,t)=>`<div class="row"><button class="btn main xl" data-a="smic" da
 function emoS(l,a){const c=C0(),t=T[l];t.et++;a=a.trim();t.e=[a.slice(0,20),(a===c.e||(l==='가'&&c.syn.some(w=>a.includes(w))))?1:0];
  const ok=a===c.e||(l==='가'&&c.syn.some(w=>a.includes(w)));
  if(ok){t.ok=1;t.fb=['ok',`맞아요! ${c.e}이에요. ${F[c.e]}`]}
- else if(t.et>=2){t.ok=1;t.fb=['no',`정답은 “${c.e}”이에요.`]}
- else t.fb=['no',l==='다'?'다시 한 번 들어 볼까요? 🔊':'힌트: '+c.h];
+ else t.fb=['no',l==='다'?'다시 한 번 들어 볼까요? 🔊 · 다시 해 봐요!':'힌트: '+c.h+' · 다시 해 봐요!'];
  S.fb=null;render()}
 function toneS(l,g){const c=C0(),t=T[l];t.tt++;t.t=[AX.map(x=>N[g[x[0]]]||'?').join('·'),AX.every(x=>g[x[0]]===c.v[x[0]])?1:0];
  const bad=AX.filter(x=>g[x[0]]!==c.v[x[0]]),ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
  if(!bad.length){t.ok=1;t.fb=['ok',`정답이에요! ${ans}`]}
- else if(t.tt>=2){t.ok=1;t.fb=['no',`정답은 “${ans}”예요.`]}
- else t.fb=['no',`다시 들어 볼 부분: ${bad.map(x=>x[1]).join(', ')}`];
+ else t.fb=['no',`다시 들어 볼 부분: ${bad.map(x=>x[1]).join(', ')} · 다시 해 봐요!`];
  S.fb=null;render()}
 function pn(l){
  const c=C0(),t=T[l];
@@ -487,6 +485,7 @@ function pn(l){
  else if(S.ph===2){h+=l==='가'?gaToneBoxes('gas',t.raw||{})+`<button class="btn main" data-a="gaschk">✅ 정답 확인</button>`:AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+`<button class="btn main" data-a="schk" data-l="${l}">✅ 정답 확인</button>`}
  else if(S.ph===3){const rc=mr&&mr.state==='recording'&&S.recLv===l;h+=`<p class="sit">친구가 되어 말해 볼까요?</p><div class="row"><button class="btn main" data-a="srec" data-l="${l}">${rc?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${t.my?`<audio controls playsinline src="${t.my}"></audio><div class="row"><button class="btn main" data-a="sgood" data-l="${l}">👍 잘 말했어요</button><button class="btn" data-a="sagain" data-l="${l}">🔁 다시</button></div>`:''}`}
  else h+='<div class="fb ok">✔ 완료</div>';
+ if(!t.ok && t.fb && t.fb[0]==='no')h+=`<div class="row"><button class="btn" data-a="sretry" data-l="${l}">🔁 다시 해 보기</button></div>`;
  if(l==='나'&&S.ph===1&&!t.ok&&!t.help)h+='<div class="row"><button class="btn" data-a="shelp">🙋 도움</button></div>';
  if(t.fb)h+=`<div class="fb ${l==='다'&&t.fb[0]==='no'?'soft':t.fb[0]}" role="status">${t.fb[1]}</div>`;
  return h+'</div>'}
@@ -509,7 +508,7 @@ function renderSplit(){
  $('#adm').innerHTML=adminPanelHtml();
 }
 
-let PEERS=[], CONNECTED=false;
+let PEERS=[], LS='', CONNECTED=false;
 const hasGas=()=>typeof GAS_URL==='string'&&GAS_URL.startsWith('https://script.google.com/macros/s/')&&GAS_URL.length>45;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
@@ -623,7 +622,7 @@ resetT();render();
 if(hasGas()){
  pullPeers();
  if(S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
- setInterval(pullPeers,2800);
+ setInterval(pullPeers,900);
  setInterval(()=>{
   if(hasGas() && S.role && S.role!=='L' && !isBusyMedia()){
    pushPresence(getCurrentPresence(), true);
