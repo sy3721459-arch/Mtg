@@ -72,6 +72,15 @@ const picBlock=c=>{
  return `<img src="${c.img}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
 };
 
+function isBusyMedia(){
+ if(mr&&mr.state==='recording')return true;
+ const audios=document.querySelectorAll('audio');
+ for(const a of audios){
+  if(!a.paused&&!a.ended)return true;
+ }
+ return false;
+}
+
 function pickMimeType(){
  if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
  const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
@@ -82,7 +91,11 @@ function pickMimeType(){
 }
 
 async function toggleRec(cb){
- if(mr&&mr.state==='recording'){mr.stop();return}
+ if(mr&&mr.state==='recording'){
+  try{if(typeof mr.requestData==='function')mr.requestData()}catch(_){}
+  mr.stop();
+  return;
+ }
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
   S.rec=0;
   fb('no','이 기기나 브라우저에서는 녹음을 지원하지 않아요.');
@@ -105,7 +118,7 @@ async function toggleRec(cb){
    }
    cb(URL.createObjectURL(blob));
   };
-  mr.start();
+  mr.start(250);
   S.rec=1;
   render();
  }catch(e){
@@ -440,6 +453,7 @@ async function pullPeers(){
   if(data&&data.ok&&Array.isArray(data.peers)){
    PEERS=data.peers;
    CONNECTED=true;
+   if(isBusyMedia())return;
    if(S.role==='T'||!S.role)render();
    else follow();
   }
