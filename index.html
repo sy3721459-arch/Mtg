@@ -13,8 +13,10 @@ h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-al
 .goal{opacity:.75;margin:0 0 14px;font-size:.9em}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
 .btn{touch-action:manipulation;min-height:52px;padding:8px 18px;border:1px solid var(--ln);border-radius:12px;background:var(--cd);color:var(--fg);font:inherit;font-weight:400;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 .btn.on,.btn.sel{border-color:var(--pr);background:var(--sf);color:var(--pr);box-shadow:0 0 0 1px var(--pr)}
+.btn.hint-ans{border:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--cd));font-weight:700;box-shadow:0 0 0 2px var(--ok)}
 .btn.main{background:var(--pr);color:var(--mt);border-color:var(--pr)}
 .btn.rec-on{background:var(--no);color:var(--mt);border-color:var(--no)}
 .ga-panel{border:2px solid #e67700;border-left:8px solid #e67700;background:#fffaf0}
@@ -66,24 +68,72 @@ window.addEventListener('unhandledrejection',function(e){
 });
 (function(){
 const C={
-joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','기분','행복','신나','신난','좋','야호'],h:'선물을 받으면 마음이 어떨까요?'},
-sad:{e:'슬픔',pic:'🐹',img:'sad.png',audio:'sad.mp3',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울','눈물','잃어'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
-ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노','망가','열받'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
-sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝','어머','벌레'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
+joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','기분','행복','신나','신난','좋','야호']},
+sad:{e:'슬픔',pic:'🐹',img:'sad.png',audio:'sad.mp3',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울','눈물','잃어']},
+ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노','망가','열받']},
+sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝','어머','벌레']}};
 const $=s=>document.querySelector(s);
-const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'},EM=['기쁨','슬픔','화남','놀람'];
+const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'};
+const EM=['기쁨','슬픔','화남','놀람'];
 const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
 const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
 const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:.88,big:1,small:.55};
 const PH_NAMES=['⓪ 상황 살펴보기 (발문)','① 감정 고르기','② 말투 고르기','③ 말해 보기'];
 const S={lv:'나',act:2,i:0,st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},L=[];
 let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,isPulling=false,lastAppliedTeacherKey='',lastPresenceObj=null,lastSentAt=0;
+let naHelpStep=0,naHelpReadyAt=0,naHelpTimer=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
 const picBlock=c=>{
  const fbHtml=`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`;
  if(!c.img)return fbHtml;
  return `<img src="${c.img}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
 };
+
+function startNaHelpCooldown(){
+ if(naHelpTimer){clearInterval(naHelpTimer);naHelpTimer=null}
+ naHelpStep=0;
+ naHelpReadyAt=Date.now()+3000;
+ naHelpTimer=setInterval(()=>{
+  if(Date.now()>=naHelpReadyAt){
+   clearInterval(naHelpTimer);
+   naHelpTimer=null;
+   if(!isBusyMedia())render();
+  }else if(!isBusyMedia()){
+   const rem=Math.max(1,Math.ceil((naHelpReadyAt-Date.now())/1000));
+   document.querySelectorAll('[data-na-help-btn]').forEach(btn=>{
+    btn.textContent=`🙋 도움 (${rem}초)`;
+   });
+  }
+ },250);
+}
+
+function getNaHelpBtnHtml(tObj){
+ const obj=tObj||S;
+ if(obj.ok)return '';
+ if(S.ph!==1 && S.ph!==2)return '';
+ const rem=Math.max(0,Math.ceil((naHelpReadyAt-Date.now())/1000));
+ if(rem>0){
+  return `<button class="btn" data-a="shelp" data-na-help-btn="1" disabled>🙋 도움 (${rem}초)</button>`;
+ }
+ return `<button class="btn" data-a="shelp" data-na-help-btn="1">🙋 도움</button>`;
+}
+
+function getNaFilteredEmoOpts(c){
+ if(naHelpStep>=1){
+  const keep=EM.filter(n=>n===c.e || n===X[c.e]);
+  return keep.length>=2?keep:[c.e,EM.find(n=>n!==c.e)];
+ }
+ return EM;
+}
+
+function getNaFilteredToneOpts(axIdx, c){
+ const ax=AX[axIdx];
+ const ansVal=c.v[ax[0]];
+ if(naHelpStep>=1){
+  return ax[2].filter(o=>o[0]===ansVal || o[0]!==ansVal).slice(0,2);
+ }
+ return ax[2];
+}
 
 function isBusyMedia(){
  if(mr&&mr.state==='recording')return true;
@@ -112,7 +162,7 @@ async function toggleRec(cb){
  }
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
   S.rec=0;
-  fb('no','이 기기나 브라우저에서는 녹음을 지원하지 않아요.');
+  fb('no','다시 생각해볼까요?');
   return;
  }
  try{
@@ -127,7 +177,7 @@ async function toggleRec(cb){
    const blob=new Blob(ch,{type});
    if(!blob.size){
     S.rec=0;S.recLv=null;
-    fb('no','녹음된 소리가 없어요. 마이크에 가까이 대고 말해 보세요.');
+    fb('no','다시 생각해볼까요?');
     return;
    }
    cb(URL.createObjectURL(blob));
@@ -137,7 +187,7 @@ async function toggleRec(cb){
   render();
  }catch(e){
   S.rec=0;S.recLv=null;
-  fb('no','마이크 권한을 확인해 주세요.');
+  fb('no','다시 생각해볼까요?');
  }
 }
 
@@ -153,7 +203,7 @@ function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const
 const rd=t=>`<div class="row"><button class="btn" data-a="say" data-t="${t}">🔊 읽어 주기</button></div>`;
 
 function playSpeechFallback(c){
- if(!window.speechSynthesis){fb('no','이 기기에서는 소리 재생이 안 돼요.');return}
+ if(!window.speechSynthesis){fb('no','다시 생각해볼까요?');return}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(c.line);
  u.lang='ko-KR';
@@ -199,6 +249,7 @@ function emo(a){
  if(ok){
   S.st=2;
   S.naAx=0;
+  startNaHelpCooldown();
   S.fb=['ok',`맞아요! 친구는 ${c.e}을 느끼고 있어요. ${F[c.e]}`];
  }else{
   S.fb=['no','다시 생각해볼까요?'];
@@ -247,18 +298,25 @@ function render(){
    h+=`<div class="card${gaCls}"><p class="sit">👀 어떤 상황인지 먼저 살펴봐요.</p><div class="row" style="justify-content:center"><button class="btn main ${lv==='가'?'ga-act':''}" data-a="s1start">문제 시작하기 ▶</button></div></div>`;
   }else if(S.st===1){
    h+=`<div class="card${gaCls}"><p class="sit">친구는 어떤 감정일까요?</p>${lv==='나'?rd('친구는 어떤 감정일까요?'):''}`;
-   const o=lv==='나'?EM:(lv==='가'?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
-   h+=`<div class="opts ${lv==='가'?'ga-opts':''}">${o.map(n=>`<button class="btn ${lv==='가'?'ga-big':''} ${S.sel.emo===n?'sel':''}" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`;
-   h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?`<button class="btn ${lv==='가'?'ga-act':''}" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
+   const o=lv==='나'?getNaFilteredEmoOpts(c):(lv==='가'?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
+   h+=`<div class="opts ${lv==='가'?'ga-opts':''}">${o.map(n=>{
+    const hintCls=(lv==='나'&&naHelpStep>=2&&n===c.e)?' hint-ans':'';
+    return `<button class="btn ${lv==='가'?'ga-big':''} ${S.sel.emo===n?'sel':''}${hintCls}" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`;
+   }).join('')}</div>`;
+   h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn ${lv==='가'?'ga-act':''}" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
   }else if(S.st===2){
    h+=`<div class="card${gaCls}"><p class="sit">친구는 어떻게 말했을까요?</p>${lv==='나'?rd('친구는 어떻게 말했을까요?'):''}`;
-   if(lv==='나'){
-    const x=AX[S.naAx||0];
-    h+=`<div class="ax"><b>${x[1]} (${S.naAx+1}/3)</b><div class="opts">${x[2].map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
-    h+=`<div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${S.naAx>0?`<button class="btn" data-a="naprev">◀ 이전 말투</button>`:''}${S.naAx<2?`<button class="btn main" data-a="nanext">다음 말투 ▶</button>`:`<button class="btn main" data-a="chk">✅ 정답 확인</button>`}${S.fb&&S.fb[0]==='no'?`<button class="btn" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
+   if(lv==='나'||lv==='다'){
+    const axIdx=S.naAx||0;
+    const x=AX[axIdx];
+    const opts=lv==='나'?getNaFilteredToneOpts(axIdx,c):x[2];
+    h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>{
+     const hintCls=(lv==='나'&&naHelpStep>=2&&o[0]===c.v[x[0]])?' hint-ans':'';
+     return `<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}${hintCls}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`;
+    }).join('')}</div></div><div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
    }else{
-    h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ${lv==='가'?'ga-opts':''}">${x[2].map(o=>`<button class="btn ${lv==='가'?'ga-big':''} ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('');
-    h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?`<button class="btn ${lv==='가'?'ga-act':''}" data-a="retry1">🔁 다시 해 보기</button>`:''}<button class="btn main ${lv==='가'?'ga-act':''}" data-a="chk">✅ 정답 확인</button></div></div>`;
+    h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ga-opts">${x[2].map(o=>`<button class="btn ga-big ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
+    h+=`<div class="row"><button class="btn ga-act" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?`<button class="btn ga-act" data-a="retry1">🔁 다시 해 보기</button>`:''}<button class="btn main ga-act" data-a="chk">✅ 정답 확인</button></div></div>`;
    }
   }else if(S.st===3){
    h+=`<div class="card${gaCls}"><p class="sit">이제 친구가 되어 말해 볼까요?<br>예) “${c.line}”</p>${lv==='다'?'<div class="row"><button class="btn" data-a="play">🔊 먼저 듣고 따라 말해요</button></div>':''}<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button><button class="btn main ${lv==='가'?'ga-act':''}" data-a="rec">${S.rec?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${S.my?`<audio controls playsinline src="${S.my}"></audio><p>내 목소리를 들어 보고 골라 보세요.</p><div class="row"><button class="btn main ${lv==='가'?'ga-act':''}" data-a="good">👍 잘 말했어요</button><button class="btn ${lv==='가'?'ga-act':''}" data-a="again">🔁 다시 해 볼래요</button></div>`:''}</div>`;
@@ -269,18 +327,71 @@ function render(){
  $('#adm').innerHTML=adminPanelHtml();
 }
 
+function handleInstantChoiceLv(lv, isEmo, val, key){
+ const c=C0();
+ if(isEmo){
+  S.et++;
+  S.sel.emo=val;
+  const ok=val===c.e;
+  if(ok){
+   S.st=2;
+   S.naAx=0;
+   if(lv==='나')startNaHelpCooldown();
+   S.fb=['ok',`맞아요! 친구는 ${c.e}을 느끼고 있어요. ${F[c.e]}`];
+  }else{
+   S.fb=['no','다시 생각해볼까요?'];
+  }
+  render();
+  return;
+ }
+ S.tt++;
+ S.sel[key]=val;
+ const axIdx=S.naAx||0;
+ const ok=val===c.v[key];
+ if(!ok){
+  S.fb=['no','다시 생각해볼까요?'];
+  render();
+  return;
+ }
+ if(axIdx<2){
+  S.naAx=axIdx+1;
+  if(lv==='나')startNaHelpCooldown();
+  S.fb=['ok',`맞아요! ${AX[axIdx][1]}를 잘 골랐어요.`];
+ }else{
+  const ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
+  S.st=3;
+  S.fb=['ok',`정답이에요! 친구는 ${ans} 말했어요.`];
+ }
+ render();
+}
+
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
  if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v)}
  else if(a==='big'){S.big=S.big?0:1;render()}
  else if(a==='play')play();
  else if(a==='say')say(d.t);
- else if(a==='s1start'){stopLiveRec();S.st=1;S.naAx=0;S.fb=null;render()}
- else if(a==='s1prev'){stopLiveRec();if(S.st>0){S.st--;S.fb=null;render()}}
- else if(a==='naprev'){if(S.naAx>0){S.naAx--;S.fb=null;render()}}
- else if(a==='nanext'){if(!S.sel[AX[S.naAx][0]]){fb('no','다시 생각해볼까요?');return}if(S.naAx<2){S.naAx++;S.fb=null;render()}}
+ else if(a==='s1start'){
+  stopLiveRec();S.st=1;S.naAx=0;S.fb=null;
+  if(S.lv==='나')startNaHelpCooldown();
+  render();
+ }
+ else if(a==='s1prev'){
+  stopLiveRec();
+  if(S.st>0){
+   S.st--;S.naAx=0;S.fb=null;
+   if(S.lv==='나'&&(S.st===1||S.st===2))startNaHelpCooldown();
+   render();
+  }
+ }
  else if(a==='retry1'){stopLiveRec();S.sel={};S.naAx=0;S.fb=null;render()}
- else if(a==='pick'){S.sel[d.k]=d.v;S.fb=null;render()}
- else if(a==='opt')emo(d.v);
+ else if(a==='pick'){
+  if(S.lv==='나'||S.lv==='다'){handleInstantChoiceLv(S.lv,false,d.v,d.k);return}
+  S.sel[d.k]=d.v;S.fb=null;render();
+ }
+ else if(a==='opt'){
+  if(S.lv==='나'||S.lv==='다'){handleInstantChoiceLv(S.lv,true,d.v);return}
+  emo(d.v);
+ }
  else if(a==='chk'){stopLiveRec();if(AX.some(x=>!S.sel[x[0]])){fb('no','다시 생각해볼까요?');return}tone(S.sel)}
  else if(a==='rec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();toggleRec(u=>{S.my=u;S.rec=0;render()})}
  else if(a==='good'){stopLiveRec();S.st=4;L.push({lv:S.lv,act:S.act,e:C0().e,et:S.et,tt:S.tt});S.fb=['ok','멋져요! 말투로 감정을 잘 표현했어요. 👏'];render()}
@@ -288,14 +399,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='next'){stopLiveRec();const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n]);if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}
  else if(a==='mode'){stopLiveRec();S.split=S.split?0:1;go(cur())}
  else if(a==='sopt')emoS(d.l,d.v);
- else if(a==='spick'){T[d.l].sel[d.k]=d.v;T[d.l].fb=null;render()}
- else if(a==='snaprev'){const t=T[d.l];if(t.ax>0){t.ax--;t.fb=null;render()}}
- else if(a==='snanext'){const t=T[d.l];if(!t.sel[AX[t.ax][0]]){t.fb=['no','다시 생각해볼까요?'];render();return}if(t.ax<2){t.ax++;t.fb=null;render()}}
+ else if(a==='spick'){
+  if(d.l==='나'||d.l==='다'){handleSplitInstantTone(d.l,d.k,d.v);return}
+  T[d.l].sel[d.k]=d.v;T[d.l].fb=null;render();
+ }
  else if(a==='schk'){stopLiveRec();const t=T[d.l];if(AX.some(x=>!t.sel[x[0]])){t.fb=['no','다시 생각해볼까요?'];render();return}toneS(d.l,t.sel)}
  else if(a==='srec'){
   stopLiveRec();
   if(window.speechSynthesis)speechSynthesis.cancel();
-  if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다른 친구가 녹음 중이에요.');return}
+  if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다시 생각해볼까요?');return}
   S.recLv=d.l;
   toggleRec(u=>{T[d.l].my=u;S.rec=0;S.recLv=null;render()});
  }
@@ -312,13 +424,71 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   go(cur());
   if(hasGas() && S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
  }
- else if(a==='sphase'){stopLiveRec();if(S.ph<3){S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});S.fb=null;render();if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}}
- else if(a==='sprev'){stopLiveRec();if(S.ph>0){S.ph--;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});S.fb=null;render();if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}}
- else if(a==='shelp'){T['나'].help=1;render()}
+ else if(a==='sphase'){
+  stopLiveRec();
+  if(S.ph<3){
+   S.ph++;
+   ['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});
+   S.fb=null;
+   if(S.role==='나'||S.split)startNaHelpCooldown();
+   render();
+   if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true);
+  }
+ }
+ else if(a==='sprev'){
+  stopLiveRec();
+  if(S.ph>0){
+   S.ph--;
+   ['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});
+   S.fb=null;
+   if((S.role==='나'||S.split)&&(S.ph===1||S.ph===2))startNaHelpCooldown();
+   render();
+   if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true);
+  }
+ }
+ else if(a==='shelp'){
+  if(Date.now()<naHelpReadyAt)return;
+  if(naHelpStep===0){
+   naHelpStep=1;
+   S.fb=['soft','선택지가 줄었어요. 한 번 더 누르면 정답이 표시돼요.'];
+  }else if(naHelpStep>=1){
+   naHelpStep=2;
+   S.fb=['soft','정답 위치가 표시되었어요.'];
+  }
+  render();
+ }
 });
 
 let T;const nt=()=>({st:0,ok:0,help:0,ax:0,et:0,tt:0,sel:{},fb:null,my:null});
-function resetT(){T={가:nt(),나:nt(),다:nt()};S.ph=0}
+function resetT(){T={가:nt(),나:nt(),다:nt()};S.ph=0;naHelpStep=0}
+
+function handleSplitInstantTone(l, key, val){
+ const c=C0(),t=T[l];
+ t.tt++;
+ t.sel[key]=val;
+ const axIdx=t.ax||0;
+ const ok=val===c.v[key];
+ if(!ok){
+  t.t=[AX.map(x=>N[t.sel[x[0]]]||'?').join('·'),0];
+  t.fb=['no','다시 생각해볼까요?'];
+  S.fb=null;
+  render();
+  return;
+ }
+ if(axIdx<2){
+  t.ax=axIdx+1;
+  if(l==='나')startNaHelpCooldown();
+  t.t=[AX.map(x=>N[t.sel[x[0]]]||'?').join('·'),0];
+  t.fb=['ok',`맞아요! ${AX[axIdx][1]}를 잘 골랐어요.`];
+ }else{
+  const ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
+  t.ok=1;
+  t.t=[ans,1];
+  t.fb=['ok',`정답이에요! ${ans}`];
+ }
+ S.fb=null;
+ render();
+}
 
 function emoS(l,a){
  const c=C0(),t=T[l];
@@ -367,19 +537,30 @@ function pn(l){
  if(S.ph<3)h+=`<p class="sit">${q}</p>`;
  if(t.ok){h+='<p class="dots">✔ 완료</p>'}
  else if(S.ph===1){
-  const opts=l==='가'?EM:(l==='나'&&!t.help?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
-  h+=`<div class="opts ${l==='가'?'ga-opts':''}">${opts.map(n=>`<button class="btn ${l==='가'?'ga-big':''} ${t.sel.emo===n?'sel':''}" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`;
+  const opts=l==='가'?EM:(l==='나'?getNaFilteredEmoOpts(c):(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
+  h+=`<div class="opts ${l==='가'?'ga-opts':''}">${opts.map(n=>{
+   const hintCls=(l==='나'&&naHelpStep>=2&&n===c.e)?' hint-ans':'';
+   return `<button class="btn ${l==='가'?'ga-big':''} ${t.sel.emo===n?'sel':''}${hintCls}" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`;
+  }).join('')}</div>`;
  }
  else if(S.ph===2){
-  if(l==='나'){
-   const x=AX[t.ax||0];
-   h+=`<div class="ax"><b>${x[1]} (${t.ax+1}/3)</b><div class="opts">${x[2].map(o=>`<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div><div class="row">${t.ax>0?`<button class="btn" data-a="snaprev" data-l="${l}">◀ 이전 말투</button>`:''}${t.ax<2?`<button class="btn main" data-a="snanext" data-l="${l}">다음 말투 ▶</button>`:`<button class="btn main" data-a="schk" data-l="${l}">✅ 정답 확인</button>`}</div>`;
+  if(l==='나'||l==='다'){
+   const axIdx=t.ax||0;
+   const x=AX[axIdx];
+   const opts=l==='나'?getNaFilteredToneOpts(axIdx,c):x[2];
+   h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>{
+    const hintCls=(l==='나'&&naHelpStep>=2&&o[0]===c.v[x[0]])?' hint-ans':'';
+    return `<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}${hintCls}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`;
+   }).join('')}</div></div>`;
   }else{
-   h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ${l==='가'?'ga-opts':''}">${x[2].map(o=>`<button class="btn ${l==='가'?'ga-big':''} ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+`<div class="row"><button class="btn main ${l==='가'?'ga-act':''}" data-a="schk" data-l="${l}">✅ 정답 확인</button></div>`;
+   h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ga-opts">${x[2].map(o=>`<button class="btn ga-big ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')+`<div class="row"><button class="btn main ga-act" data-a="schk" data-l="${l}">✅ 정답 확인</button></div>`;
   }
  }
  else if(S.ph===3){const rc=mr&&mr.state==='recording'&&S.recLv===l;h+=`<p class="sit">친구가 되어 말해 볼까요?</p><div class="row"><button class="btn main ${l==='가'?'ga-act':''}" data-a="srec" data-l="${l}">${rc?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${t.my?`<audio controls playsinline src="${t.my}"></audio><div class="row"><button class="btn main ${l==='가'?'ga-act':''}" data-a="sgood" data-l="${l}">👍 잘 말했어요</button><button class="btn ${l==='가'?'ga-act':''}" data-a="sagain" data-l="${l}">🔁 다시</button></div>`:''}`}
  else h+='<div class="fb ok">✔ 완료</div>';
+ if(l==='나'&&!t.ok&&(S.ph===1||S.ph===2)){
+  h+=`<div class="row">${getNaHelpBtnHtml(t)}</div>`;
+ }
  if(!t.ok && t.fb && t.fb[0]==='no')h+=`<div class="row"><button class="btn ${l==='가'?'ga-act':''}" data-a="sretry" data-l="${l}">🔁 다시 해 보기</button></div>`;
  if(t.fb)h+=`<div class="fb ${l==='다'&&t.fb[0]==='no'?'soft':t.fb[0]}" role="status">${t.fb[1]}</div>`;
  return h+'</div>'}
@@ -494,7 +675,7 @@ function follow(){
  lastAppliedTeacherKey=tKey;
  if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
  if(tp.card!==cur()||S.i>=2){setCardState(tp.card);S.ph=tp.ph;render();return}
- if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});render();return}
+ if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});if(S.role==='나'&&(S.ph===1||S.ph===2))startNaHelpCooldown();render();return}
 }
 
 function keepAliveTick(){
