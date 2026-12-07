@@ -349,7 +349,7 @@ function pn(l){
  const gaCls=l==='가'?' ga-panel':'';
  let h=`<div class="card pn${gaCls}"><h3>${l} 수준</h3>`;
  if(S.ph===0){
-  h+=`<p class="sit">👀 어떤 상황일까요?</p><p class="dots">선생님과 함께 상황을 살펴봐요.</p></div>`;
+  h+=`<p class="sit">👀 전자칠판의 상황을 살펴봐요.</p><p class="dots">선생님과 함께 상황을 살펴봐요.</p></div>`;
   return h;
  }
  const q=S.ph===1?'친구는 어떤 감정일까요?':'친구는 어떻게 말했을까요?';
@@ -459,11 +459,11 @@ function renderT(){
 }
 function renderS(){
  setAdminVisible(false);
- const l=S.role,ids=ACT[S.act],id=cur(),c=C[id],t=T[l];
+ const l=S.role,ids=ACT[S.act],id=cur(),t=T[l];
  $('.w').classList.remove('wide');
  $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 유지 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
  $('#lvd').textContent='';$('#adm').innerHTML='';
- $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,0)+pn(l);
+ $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':pn(l);
  sync({r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===3)?1:0});
 }
 function renderPick(){
