@@ -54,10 +54,10 @@ const CLIENT_ID = (sessionStorage.getItem('malto_cid') || (() => {
 window.addEventListener('error',function(e){var a=document.getElementById('app');if(a)a.innerHTML='<div class="card">오류: '+e.message+'</div>'});
 (function(){
 const C={
-joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','행복','신나','신난','좋'],h:'선물을 받으면 마음이 어떨까요?'},
-sad:{e:'슬픔',pic:'🐹',img:'sad.png',audio:'sad.mp3',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
-ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
-sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
+joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','기분','행복','신나','신난','좋','야호'],h:'선물을 받으면 마음이 어떨까요?'},
+sad:{e:'슬픔',pic:'🐹',img:'sad.png',audio:'sad.mp3',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울','눈물','잃어'],h:'소중한 햄스터가 없어지면 마음이 어떨까요?'},
+ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노','망가','열받'],h:'열심히 만든 것이 망가지면 마음이 어떨까요?'},
+sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝','어머','벌레'],h:'갑자기 벌레가 나타나면 마음이 어떨까요?'}};
 const $=s=>document.querySelector(s);
 const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'},EM=['기쁨','슬픔','화남','놀람'];
 const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
@@ -74,6 +74,7 @@ const picBlock=c=>{
 
 function isBusyMedia(){
  if(mr&&mr.state==='recording')return true;
+ if(liveRec)return true;
  const audios=document.querySelectorAll('audio');
  for(const a of audios){
   if(!a.paused&&!a.ended)return true;
@@ -186,10 +187,8 @@ function listen(cb){
 
 function listenLiveIntoInput(inputId, btnEl, onFinal){
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
- const el=document.getElementById(inputId);
  if(!R){
-  if(el)el.focus();
-  fb('no','이 브라우저는 실시간 음성 인식이 안 돼요. 입력칸을 누르고 키보드의 🎤(받아쓰기)를 사용해 주세요.');
+  fb('no','이 브라우저는 자동 음성 인식이 안 돼요. 입력칸을 누르고 키보드의 🎤(받아쓰기)를 사용해 주세요.');
   return;
  }
  if(liveRec && liveTargetId===inputId){
@@ -200,13 +199,24 @@ function listenLiveIntoInput(inputId, btnEl, onFinal){
  const r=new R();
  r.lang='ko-KR';
  r.interimResults=true;
- r.continuous=true;
- r.maxAlternatives=1;
+ r.continuous=false;
+ r.maxAlternatives=3;
  liveRec=r;
  liveTargetId=inputId;
  if(btnEl)btnEl.classList.add('rec-on');
- if(el)el.focus();
  let latest='';
+ let handled=false;
+ const finishWithText=txt=>{
+  if(handled)return;
+  handled=true;
+  stopLiveRec();
+  const clean=String(txt||'').trim();
+  const target=document.getElementById(inputId);
+  if(target&&clean)target.value=clean;
+  if(clean && typeof onFinal==='function'){
+   onFinal(clean);
+  }
+ };
  r.onresult=e=>{
   let txt='';
   for(let i=0;i<e.results.length;i++){
@@ -215,18 +225,27 @@ function listenLiveIntoInput(inputId, btnEl, onFinal){
   latest=txt.trim();
   const target=document.getElementById(inputId);
   if(target)target.value=latest;
+  const lastRes=e.results[e.results.length-1];
+  if(lastRes && lastRes.isFinal && latest){
+   finishWithText(latest);
+  }
  };
  r.onerror=e=>{
   const hadText=latest;
+  handled=true;
   stopLiveRec();
-  if(!hadText && e.error!=='aborted'){
-   fb('no','잘 못 들었어요. 다시 말해 볼까요?');
+  if(hadText && typeof onFinal==='function'){
+   onFinal(hadText);
+  }else if(e.error!=='aborted'){
+   fb('no','음성 인식에 문제가 있었어요. 다시 누르거나 입력칸·키보드 🎤로 답해 주세요.');
   }
  };
  r.onend=()=>{
+  if(handled)return;
   const finalTxt=latest;
   stopLiveRec();
   if(finalTxt && typeof onFinal==='function'){
+   handled=true;
    onFinal(finalTxt);
   }
  };
@@ -238,14 +257,30 @@ function listenLiveIntoInput(inputId, btnEl, onFinal){
  }
 }
 
-function parse(t){const g={};
- if(/빠르|빨라|빨리/.test(t))g.s='fast';else if(/느리|느려|천천/.test(t))g.s='slow';
- if(/높/.test(t))g.p='high';else if(/낮/.test(t))g.p='low';
- if(/크/.test(t))g.l='big';else if(/작/.test(t))g.l='small';return g}
+function parse(t){
+ const g={},s=String(t||'');
+ if(/빠르|빨라|빨리|느릿하지/.test(s))g.s='fast';
+ else if(/느리|느려|느릿|천천/.test(s))g.s='slow';
+ if(/높/.test(s))g.p='high';
+ else if(/낮/.test(s))g.p='low';
+ if(/크|큰/.test(s))g.l='big';
+ else if(/작|적/.test(s))g.l='small';
+ return g;
+}
 function parseOne(k,t){
- if(k==='s'){if(/빠르|빨라|빨리/.test(t))return'fast';if(/느리|느려|천천/.test(t))return'slow';}
- if(k==='p'){if(/높/.test(t))return'high';if(/낮/.test(t))return'low';}
- if(k==='l'){if(/크/.test(t))return'big';if(/작/.test(t))return'small';}
+ const s=String(t||'');
+ if(k==='s'){
+  if(/빠르|빨라|빨리/.test(s))return'fast';
+  if(/느리|느려|느릿|천천/.test(s))return'slow';
+ }
+ if(k==='p'){
+  if(/높/.test(s))return'high';
+  if(/낮/.test(s))return'low';
+ }
+ if(k==='l'){
+  if(/크|큰/.test(s))return'big';
+  if(/작|적/.test(s))return'small';
+ }
  return null;
 }
 function emo(a){const c=C0();S.et++;a=a.trim();
@@ -334,6 +369,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    else if(T&&T['가']){
     T['가'].raw=T['가'].raw||{};
     T['가'].raw[d.k]=txt;
+   }
+   if(d.p==='ga1'){
+    const vs={s:($('#ga1-s')||{}).value||'',p:($('#ga1-p')||{}).value||'',l:($('#ga1-l')||{}).value||''};
+    if(vs.s.trim()&&vs.p.trim()&&vs.l.trim()){
+     tone({s:parseOne('s',vs.s),p:parseOne('p',vs.p),l:parseOne('l',vs.l)});
+    }
+   }else if(d.p==='gas'&&T&&T['가']){
+    const vs={s:($('#gas-s')||{}).value||'',p:($('#gas-p')||{}).value||'',l:($('#gas-l')||{}).value||''};
+    if(vs.s.trim()&&vs.p.trim()&&vs.l.trim()){
+     toneS('가',{s:parseOne('s',vs.s),p:parseOne('p',vs.p),l:parseOne('l',vs.l)});
+    }
    }
   });
  }
