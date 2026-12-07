@@ -16,7 +16,6 @@ h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-al
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 .btn.on,.btn.sel{border-color:var(--pr);background:var(--sf);color:var(--pr);box-shadow:0 0 0 1px var(--pr)}
-.btn.hint-ans{border:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--cd));font-weight:700;box-shadow:0 0 0 2px var(--ok)}
 .btn.main{background:var(--pr);color:var(--mt);border-color:var(--pr)}
 .btn.rec-on{background:var(--no);color:var(--mt);border-color:var(--no)}
 .ga-panel{border:2px solid #e67700;border-left:8px solid #e67700;background:#fffaf0}
@@ -115,7 +114,7 @@ function getNaHelpBtnHtml(tObj){
  if(rem>0){
   return `<button class="btn" data-a="shelp" data-na-help-btn="1" disabled>🙋 도움 (${rem}초)</button>`;
  }
- return `<button class="btn" data-a="shelp" data-na-help-btn="1">🙋 도움</button>`;
+ return `<button class="btn" data-a="shelp" data-na-help-btn="1" ${naHelpStep>=1?'disabled':''}>🙋 도움</button>`;
 }
 
 function getNaFilteredEmoOpts(c){
@@ -299,10 +298,7 @@ function render(){
   }else if(S.st===1){
    h+=`<div class="card${gaCls}"><p class="sit">친구는 어떤 감정일까요?</p>${lv==='나'?rd('친구는 어떤 감정일까요?'):''}`;
    const o=lv==='나'?getNaFilteredEmoOpts(c):(lv==='가'?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
-   h+=`<div class="opts ${lv==='가'?'ga-opts':''}">${o.map(n=>{
-    const hintCls=(lv==='나'&&naHelpStep>=2&&n===c.e)?' hint-ans':'';
-    return `<button class="btn ${lv==='가'?'ga-big':''} ${S.sel.emo===n?'sel':''}${hintCls}" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`;
-   }).join('')}</div>`;
+   h+=`<div class="opts ${lv==='가'?'ga-opts':''}">${o.map(n=>`<button class="btn ${lv==='가'?'ga-big':''} ${S.sel.emo===n?'sel':''}" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`;
    h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn ${lv==='가'?'ga-act':''}" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
   }else if(S.st===2){
    h+=`<div class="card${gaCls}"><p class="sit">친구는 어떻게 말했을까요?</p>${lv==='나'?rd('친구는 어떻게 말했을까요?'):''}`;
@@ -310,10 +306,7 @@ function render(){
     const axIdx=S.naAx||0;
     const x=AX[axIdx];
     const opts=lv==='나'?getNaFilteredToneOpts(axIdx,c):x[2];
-    h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>{
-     const hintCls=(lv==='나'&&naHelpStep>=2&&o[0]===c.v[x[0]])?' hint-ans':'';
-     return `<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}${hintCls}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`;
-    }).join('')}</div></div><div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
+    h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div><div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
    }else{
     h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ga-opts">${x[2].map(o=>`<button class="btn ga-big ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
     h+=`<div class="row"><button class="btn ga-act" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?`<button class="btn ga-act" data-a="retry1">🔁 다시 해 보기</button>`:''}<button class="btn main ga-act" data-a="chk">✅ 정답 확인</button></div></div>`;
@@ -450,10 +443,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(Date.now()<naHelpReadyAt)return;
   if(naHelpStep===0){
    naHelpStep=1;
-   S.fb=['soft','선택지가 줄었어요. 한 번 더 누르면 정답이 표시돼요.'];
-  }else if(naHelpStep>=1){
-   naHelpStep=2;
-   S.fb=['soft','정답 위치가 표시되었어요.'];
+   S.fb=['soft','선택지가 줄었어요.'];
   }
   render();
  }
@@ -538,20 +528,14 @@ function pn(l){
  if(t.ok){h+='<p class="dots">✔ 완료</p>'}
  else if(S.ph===1){
   const opts=l==='가'?EM:(l==='나'?getNaFilteredEmoOpts(c):(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
-  h+=`<div class="opts ${l==='가'?'ga-opts':''}">${opts.map(n=>{
-   const hintCls=(l==='나'&&naHelpStep>=2&&n===c.e)?' hint-ans':'';
-   return `<button class="btn ${l==='가'?'ga-big':''} ${t.sel.emo===n?'sel':''}${hintCls}" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`;
-  }).join('')}</div>`;
+  h+=`<div class="opts ${l==='가'?'ga-opts':''}">${opts.map(n=>`<button class="btn ${l==='가'?'ga-big':''} ${t.sel.emo===n?'sel':''}" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`;
  }
  else if(S.ph===2){
   if(l==='나'||l==='다'){
    const axIdx=t.ax||0;
    const x=AX[axIdx];
    const opts=l==='나'?getNaFilteredToneOpts(axIdx,c):x[2];
-   h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>{
-    const hintCls=(l==='나'&&naHelpStep>=2&&o[0]===c.v[x[0]])?' hint-ans':'';
-    return `<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}${hintCls}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`;
-   }).join('')}</div></div>`;
+   h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>`<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`;
   }else{
    h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ga-opts">${x[2].map(o=>`<button class="btn ga-big ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')+`<div class="row"><button class="btn main ga-act" data-a="schk" data-l="${l}">✅ 정답 확인</button></div>`;
   }
