@@ -72,6 +72,48 @@ const picBlock=c=>{
  return `<img src="${c.img}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
 };
 
+function pickMimeType(){
+ if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return'';
+ const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+ for(const t of types){
+  if(MediaRecorder.isTypeSupported(t))return t;
+ }
+ return'';
+}
+
+async function toggleRec(cb){
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+  S.rec=0;
+  fb('no','이 기기나 브라우저에서는 녹음을 지원하지 않아요.');
+  return;
+ }
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  const mime=pickMimeType();
+  mr=mime?new MediaRecorder(st,{mimeType:mime}):new MediaRecorder(st);
+  ch=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size>0)ch.push(e.data)};
+  mr.onstop=()=>{
+   st.getTracks().forEach(t=>t.stop());
+   const type=mr.mimeType||mime||'audio/webm';
+   const blob=new Blob(ch,{type});
+   if(!blob.size){
+    S.rec=0;S.recLv=null;
+    fb('no','녹음된 소리가 없어요. 마이크에 가까이 대고 조금 더 길게 말해 보세요.');
+    return;
+   }
+   cb(URL.createObjectURL(blob));
+  };
+  mr.start();
+  S.rec=1;
+  render();
+ }catch(e){
+  S.rec=0;S.recLv=null;
+  fb('no','마이크를 쓸 수 없어요. 아이패드는 Safari 주소창의 aA → 웹 사이트 설정에서 마이크를 허용해 주세요.');
+ }
+}
+
 function fb(t,m){S.fb=[t,m];render()}
 function go(k){S.act=(k==='joy'||k==='sad')?2:3;S.i=(k==='sad'||k==='sur')?1:0;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});resetT();render()}
 function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.92;speechSynthesis.speak(u)}
@@ -183,13 +225,6 @@ function listenLiveIntoInput(inputId, btnEl, onFinal){
  }
 }
 
-async function toggleRec(cb){
- if(mr&&mr.state==='recording'){mr.stop();return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-  mr=new MediaRecorder(st);ch=[];mr.ondataavailable=e=>ch.push(e.data);
-  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());cb(URL.createObjectURL(new Blob(ch,{type:mr.mimeType})))};
-  mr.start();S.rec=1;render()}catch(e){S.rec=0;fb('no','마이크를 쓸 수 없어요. 아이패드는 Safari 주소창의 aA → 웹 사이트 설정에서 마이크를 허용해 주세요.')}}
-
 function parse(t){const g={};
  if(/빠르|빨라|빨리/.test(t))g.s='fast';else if(/느리|느려|천천/.test(t))g.s='slow';
  if(/높/.test(t))g.p='high';else if(/낮/.test(t))g.p='low';
@@ -252,7 +287,7 @@ function render(){
    else h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+'<button class="btn main" data-a="chk">✅ 정답 확인</button>';
    h+='</div>';
   }else if(S.st===2){
-   h+=`<div class="card"><p class="sit">이제 친구가 되어 말해 볼까요?<br>예) “${c.line}”</p>${lv==='다'?'<div class="row"><button class="btn" data-a="play">🔊 먼저 듣고 따라 말해요</button></div>':''}<div class="row"><button class="btn main" data-a="rec">${S.rec?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${S.my?`<audio controls src="${S.my}"></audio><p>내 목소리를 들어 보고 골라 보세요.</p><div class="row"><button class="btn main" data-a="good">👍 잘 말했어요</button><button class="btn" data-a="again">🔁 다시 해 볼래요</button></div>`:''}</div>`;
+   h+=`<div class="card"><p class="sit">이제 친구가 되어 말해 볼까요?<br>예) “${c.line}”</p>${lv==='다'?'<div class="row"><button class="btn" data-a="play">🔊 먼저 듣고 따라 말해요</button></div>':''}<div class="row"><button class="btn main" data-a="rec">${S.rec?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${S.my?`<audio controls playsinline src="${S.my}"></audio><p>내 목소리를 들어 보고 골라 보세요.</p><div class="row"><button class="btn main" data-a="good">👍 잘 말했어요</button><button class="btn" data-a="again">🔁 다시 해 볼래요</button></div>`:''}</div>`;
   }else h+=`<div class="row"><button class="btn main" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>${lv==='가'?'<button class="btn xl" data-a="mic" data-t="next">🎤 “다음”이라고 말해요</button>':''}</div>`;
  }
  if(S.fb)h+=`<div class="fb ${lv==='다'&&S.fb[0]==='no'?'soft':S.fb[0]}" role="status">${S.fb[1]}</div>`;
@@ -318,7 +353,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   });
  }
  else if(a==='ssub'){stopLiveRec();const v=(document.getElementById('ti-'+d.l)||{}).value||'';if(!v.trim()){T[d.l].fb=['no','먼저 말하거나 써 주세요.'];render();return}d.t==='emo'?emoS(d.l,v):toneS(d.l,parse(v))}
- else if(a==='srec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다른 친구가 녹음 중이에요.');return}S.recLv=d.l;toggleRec(u=>{T[d.l].my=u;render()})}
+ else if(a==='srec'){
+  stopLiveRec();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  if(mr&&mr.state==='recording'&&S.recLv!==d.l){fb('no','다른 친구가 녹음 중이에요.');return}
+  S.recLv=d.l;
+  toggleRec(u=>{T[d.l].my=u;S.rec=0;S.recLv=null;render()});
+ }
  else if(a==='sgood'){stopLiveRec();const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
  else if(a==='sagain'){stopLiveRec();T[d.l].my=null;render()}
  else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';go(cur())}
@@ -348,7 +389,7 @@ function pn(l){const c=C0(),t=T[l],q=(t.st=S.ph)===0?'친구는 어떤 감정일
  if(t.ok){h+='<p class="dots">✔ 완료 · 친구들을 기다려요</p>'}
  else if(t.st===0){h+=l==='가'?inpS(l,'emo'):`<div class="opts">${(l==='나'&&!t.help?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]])).map(n=>`<button class="btn" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`}
  else if(t.st===1){h+=l==='가'?gaToneBoxes('gas',t.raw||{})+`<button class="btn main" data-a="gaschk">✅ 정답 확인</button>`:AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts">${x[2].map(o=>`<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`).join('')+`<button class="btn main" data-a="schk" data-l="${l}">✅ 정답 확인</button>`}
- else if(t.st===2){const rc=mr&&mr.state==='recording'&&S.recLv===l;h+=`<p class="sit">친구가 되어 말해 볼까요?</p><div class="row"><button class="btn main" data-a="srec" data-l="${l}">${rc?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${t.my?`<audio controls src="${t.my}"></audio><div class="row"><button class="btn main" data-a="sgood" data-l="${l}">👍 잘 말했어요</button><button class="btn" data-a="sagain" data-l="${l}">🔁 다시</button></div>`:''}`}
+ else if(t.st===2){const rc=mr&&mr.state==='recording'&&S.recLv===l;h+=`<p class="sit">친구가 되어 말해 볼까요?</p><div class="row"><button class="btn main" data-a="srec" data-l="${l}">${rc?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${t.my?`<audio controls playsinline src="${t.my}"></audio><div class="row"><button class="btn main" data-a="sgood" data-l="${l}">👍 잘 말했어요</button><button class="btn" data-a="sagain" data-l="${l}">🔁 다시</button></div>`:''}`}
  else h+='<div class="fb ok">✔ 완료</div>';
  if(l==='나'&&S.ph===0&&!t.ok&&!t.help)h+='<div class="row"><button class="btn" data-a="shelp">🙋 도움</button></div>';
  if(t.fb)h+=`<div class="fb ${l==='다'&&t.fb[0]==='no'?'soft':t.fb[0]}" role="status">${t.fb[1]}</div>`;
