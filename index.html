@@ -64,7 +64,7 @@ const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','�
 const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
 const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:.88,big:1,small:.55};
 const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},L=[];
-let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null;
+let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,isPulling=false,lastAppliedTeacherKey='';
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
 const picBlock=c=>{
  const fbHtml=`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`;
@@ -129,7 +129,13 @@ async function toggleRec(cb){
 }
 
 function fb(t,m){S.fb=[t,m];render()}
-function go(k){S.act=(k==='joy'||k==='sad')?2:3;S.i=(k==='sad'||k==='sur')?1:0;Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});resetT();render()}
+function setCardState(k){
+ S.act=(k==='joy'||k==='sad')?2:3;
+ S.i=(k==='sad'||k==='sur')?1:0;
+ Object.assign(S,{st:0,et:0,tt:0,sel:{},fb:null,my:null});
+ resetT();
+}
+function go(k){setCardState(k);render()}
 function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.92;speechSynthesis.speak(u)}
 const rd=t=>`<div class="row"><button class="btn" data-a="say" data-t="${t}">🔊 읽어 주기</button></div>`;
 
@@ -421,7 +427,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  }
  else if(a==='sgood'){stopLiveRec();const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
  else if(a==='sagain'){stopLiveRec();T[d.l].my=null;render()}
- else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';go(cur())}
+ else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';lastAppliedTeacherKey='';go(cur())}
  else if(a==='sphase'){stopLiveRec();S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}
  else if(a==='shelp'){T['나'].help=1;render()}
 });
@@ -491,7 +497,8 @@ async function pushPresence(o){
 }
 
 async function pullPeers(){
- if(!hasGas())return;
+ if(!hasGas()||isPulling)return;
+ isPulling=true;
  try{
   const sep=GAS_URL.includes('?')?'&':'?';
   const res=await fetch(`${GAS_URL}${sep}room=${encodeURIComponent(ROOM_CODE)}&_=${Date.now()}`);
@@ -504,6 +511,7 @@ async function pullPeers(){
    else follow();
   }
  }catch(e){CONNECTED=false}
+ finally{isPulling=false}
 }
 
 function sync(o){pushPresence(o)}
@@ -542,17 +550,19 @@ function follow(){
  if(!hasGas()||!S.role||S.role==='T'||S.role==='L')return;
  const tp=PEERS.map(p=>p.presence).find(p=>p&&p.r==='T');
  if(!tp)return;
+ const tKey=`${tp.card}|${tp.ph}|${tp.dn?1:0}`;
+ if(tKey===lastAppliedTeacherKey)return;
+ lastAppliedTeacherKey=tKey;
  if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
- if(tp.card!==cur()||S.i>=2){go(tp.card);S.ph=tp.ph;render();return}
+ if(tp.card!==cur()||S.i>=2){setCardState(tp.card);S.ph=tp.ph;render();return}
  if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});render();return}
- render();
 }
 
 const H0={teacher:'T',ga:'가',na:'나',da:'다'}[location.hash.slice(1)];if(H0)S.role=H0;
 resetT();render();
 if(hasGas()){
  pullPeers();
- setInterval(pullPeers,1500);
+ setInterval(pullPeers,2800);
 }
 })();
 </script></body></html>
