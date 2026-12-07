@@ -51,7 +51,15 @@ const CLIENT_ID = (sessionStorage.getItem('malto_cid') || (() => {
   return id;
 })());
 
-window.addEventListener('error',function(e){var a=document.getElementById('app');if(a)a.innerHTML='<div class="card">오류: '+e.message+'</div>'});
+window.addEventListener('error',function(e){
+ var a=document.getElementById('app');
+ if(a && !a.innerHTML.trim()){
+  a.innerHTML='<div class="card">일시적인 화면 오류가 있었어요. 잠시 후 다시 시도해 주세요.</div>';
+ }
+});
+window.addEventListener('unhandledrejection',function(e){
+ if(e && typeof e.preventDefault==='function')e.preventDefault();
+});
 (function(){
 const C={
 joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','기분','행복','신나','신난','좋','야호'],h:'선물을 받으면 마음이 어떨까요?'},
@@ -65,7 +73,7 @@ const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크�
 const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:.88,big:1,small:.55};
 const PH_NAMES=['⓪ 상황 살펴보기 (발문)','① 감정 고르기','② 말투 고르기','③ 말해 보기'];
 const S={lv:'나',act:2,i:0,st:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},L=[];
-let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,isPulling=false,lastAppliedTeacherKey='';
+let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,isPulling=false,lastAppliedTeacherKey='',lastPresenceObj=null,lastSentAt=0;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
 const picBlock=c=>{
  const fbHtml=`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`;
@@ -433,7 +441,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  }
  else if(a==='sgood'){stopLiveRec();const t=T[d.l];t.ok=1;L.push({lv:d.l,act:S.act,e:C0().e,et:t.et,tt:t.tt});t.fb=['ok','멋져요! 👏'];render()}
  else if(a==='sagain'){stopLiveRec();T[d.l].my=null;render()}
- else if(a==='role'){stopLiveRec();S.role=d.v||null;LS='';lastAppliedTeacherKey='';go(cur())}
+ else if(a==='role'){
+  stopLiveRec();
+  if(!d.v && S.role && !confirm('역할 선택 화면으로 돌아갈까요?'))return;
+  S.role=d.v||null;
+  lastPresenceObj=null;
+  lastSentAt=0;
+  lastAppliedTeacherKey='';
+  go(cur());
+  if(hasGas() && S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
+ }
  else if(a==='sphase'){stopLiveRec();if(S.ph<3){S.ph++;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}}
  else if(a==='sprev'){stopLiveRec();if(S.ph>0){S.ph--;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});S.fb=null;render()}}
  else if(a==='shelp'){T['나'].help=1;render()}
@@ -492,24 +509,34 @@ function renderSplit(){
  $('#adm').innerHTML=adminPanelHtml();
 }
 
-let PEERS=[], LS='', CONNECTED=false;
+let PEERS=[], CONNECTED=false;
 const hasGas=()=>typeof GAS_URL==='string'&&GAS_URL.startsWith('https://script.google.com/macros/s/')&&GAS_URL.length>45;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
-async function pushPresence(o){
+function getCurrentPresence(){
+ const ids=ACT[S.act],id=cur(),dn=S.i>=ids.length;
+ if(S.role==='T')return {r:'T',card:id,ph:S.ph,dn:dn?1:0};
+ const l=S.role,t=T[l]||{};
+ return {r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===3)?1:0};
+}
+
+async function pushPresence(o, force){
  if(!hasGas()||!S.role||S.role==='L')return;
  const j=JSON.stringify(o);
- if(j===LS)return;
- LS=j;
+ const now=Date.now();
+ if(!force && j===lastPresenceObj && (now-lastSentAt)<12000)return;
+ lastPresenceObj=j;
+ lastSentAt=now;
  try{
   await fetch(GAS_URL,{
    method:'POST',
    mode:'no-cors',
+   keepalive:true,
    headers:{'Content-Type':'text/plain;charset=utf-8'},
    body:JSON.stringify({room:ROOM_CODE,clientId:CLIENT_ID,presence:o})
   });
   CONNECTED=true;
- }catch(e){CONNECTED=false}
+ }catch(e){}
 }
 
 async function pullPeers(){
@@ -517,7 +544,7 @@ async function pullPeers(){
  isPulling=true;
  try{
   const sep=GAS_URL.includes('?')?'&':'?';
-  const res=await fetch(`${GAS_URL}${sep}room=${encodeURIComponent(ROOM_CODE)}&_=${Date.now()}`);
+  const res=await fetch(`${GAS_URL}${sep}room=${encodeURIComponent(ROOM_CODE)}&_=${Date.now()}`,{cache:'no-store'});
   const data=await res.json();
   if(data&&data.ok&&Array.isArray(data.peers)){
    PEERS=data.peers;
@@ -526,11 +553,11 @@ async function pullPeers(){
    if(S.role==='T'||!S.role)render();
    else follow();
   }
- }catch(e){CONNECTED=false}
+ }catch(e){}
  finally{isPulling=false}
 }
 
-function sync(o){pushPresence(o)}
+function sync(o){pushPresence(o,false)}
 const cardH=(c,pl)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
 function pt(l){
  const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
@@ -543,7 +570,7 @@ function renderT(){
  const ids=ACT[S.act],id=cur(),c=C[id],dn=S.i>=ids.length;
  $('.w').classList.add('wide');
  $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
- $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 구글 스크립트 연결됨':'⚪ 연결 확인 중'}`;
+ $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 구글 스크립트 연결됨':'⚪ 연결 유지 중'}`;
  const prevBtn=S.ph>0?`<button class="btn" data-a="sprev">◀ 이전 단계</button>`:'';
  const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn main" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>`;
  $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${PH_NAMES[S.ph]} 단계</p>${prevBtn}${nextBtn}</div>`;
@@ -554,7 +581,7 @@ function renderS(){
  setAdminVisible(false);
  const l=S.role,ids=ACT[S.act],id=cur(),c=C[id],t=T[l];
  $('.w').classList.remove('wide');
- $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
+ $('#ctl').innerHTML=`<span class="dots">${l} 수준 · ${CONNECTED?'🟢 연결됨':'⚪ 연결 유지 중…'}</span><button class="btn" data-a="role" data-v="">역할 바꾸기</button>`;
  $('#lvd').textContent='';$('#adm').innerHTML='';
  $('#app').innerHTML=S.i>=ids.length?'<div class="card"><p class="sit">🎉 모두 마쳤어요!</p></div>':cardH(c,0)+pn(l);
  sync({r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===3)?1:0});
@@ -576,11 +603,32 @@ function follow(){
  if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].raw={}});render();return}
 }
 
+function keepAliveTick(){
+ if(!hasGas())return;
+ if(!isBusyMedia())pullPeers();
+ if(S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
+}
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible')keepAliveTick();
+});
+window.addEventListener('focus',keepAliveTick);
+window.addEventListener('online',keepAliveTick);
+window.addEventListener('pagehide',()=>{
+ if(hasGas() && S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
+});
+
 const H0={teacher:'T',ga:'가',na:'나',da:'다'}[location.hash.slice(1)];if(H0)S.role=H0;
 resetT();render();
 if(hasGas()){
  pullPeers();
+ if(S.role && S.role!=='L')pushPresence(getCurrentPresence(), true);
  setInterval(pullPeers,2800);
+ setInterval(()=>{
+  if(hasGas() && S.role && S.role!=='L' && !isBusyMedia()){
+   pushPresence(getCurrentPresence(), true);
+  }
+ },15000);
 }
 })();
 </script></body></html>
