@@ -26,10 +26,10 @@ h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-al
 .btn.ga-act{min-height:106px;padding:20px 28px;font-size:1.38em;font-weight:700;border-radius:20px}
 .ga-opts{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0}
-.cmp-card{border:2px solid var(--pr);background:color-mix(in srgb,var(--sf) 55%,var(--cd))}
-.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}
-.cmp-box{background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:12px}
-.cmp-box b{display:block;margin-bottom:6px;font-size:1.05em}
+.cmp-win{border:2px solid var(--pr);background:color-mix(in srgb,var(--sf) 45%,var(--cd));padding:22px}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.cmp-box{background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.cmp-box b{display:block;margin-bottom:6px;font-size:1.08em}
 .pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:150px;padding:16px;background:var(--bg);border-radius:12px;overflow:hidden}
 .pic img{max-width:100%;max-height:200px;border-radius:8px;object-fit:contain}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
 .sit{font-size:1.15em;font-weight:500;text-align:center;margin:10px 0}
@@ -85,7 +85,7 @@ const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','�
 const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
 const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:.88,big:1,small:.55};
 const PH_NAMES=['⓪ 상황 살펴보기 (발문)','① 감정 고르기','② 말투 고르기','③ 말해 보기'];
-const S={lv:'나',act:2,i:0,st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},L=[];
+const S={lv:'나',act:2,i:0,st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null,cmpView:0},L=[];
 let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,isPulling=false,lastAppliedTeacherKey='',lastPresenceObj=null,lastSentAt=0;
 let helpStep=0,helpReadyAt=0,helpTimer=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
@@ -208,6 +208,7 @@ function fb(t,m){S.fb=[t,m];render()}
 function setCardState(k){
  S.act=(k==='joy'||k==='sad')?2:3;
  S.i=(k==='sad'||k==='sur')?1:0;
+ S.cmpView=0;
  Object.assign(S,{st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null});
  resetT();
 }
@@ -246,15 +247,8 @@ function playCard(k, useCmp){
 
 function play(){playCard(cur(),false)}
 
-function angSurCompareCardHtml(activeKey){
- return `<div class="card cmp-card"><p class="sit">😠 화남 vs 😲 놀람 말투 차이 비교하기</p><p class="dots" style="text-align:center">두 음성을 번갈아 듣고, 어떤 차이가 있는지 함께 이야기해 보아요.</p><div class="row" style="justify-content:center"><button class="btn ${activeKey==='ang'?'main':''}" data-a="playCmp" data-k="ang">😠 화남 비교 음성 듣기</button><button class="btn ${activeKey==='sur'?'main':''}" data-a="playCmp" data-k="sur">😲 놀람 비교 음성 듣기</button></div><div class="cmp-grid"><div class="cmp-box"><b>😠 화남 말투</b><p class="r">빠르기 · 높이 · 크기 차이를 들어 보아요.</p></div><div class="cmp-box"><b>😲 놀람 말투</b><p class="r">빠르기 · 높이 · 크기 차이를 들어 보아요.</p></div></div></div>`;
-}
-
-function cardAudioRowHtml(id){
- if(id==='ang'||id==='sur'){
-  return `<div class="row" style="justify-content:center"><button class="btn ${id==='ang'?'main':''}" data-a="playCmp" data-k="ang">😠 화남 비교 듣기</button><button class="btn ${id==='sur'?'main':''}" data-a="playCmp" data-k="sur">😲 놀람 비교 듣기</button></div>`+angSurCompareCardHtml(id);
- }
- return `<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>`;
+function compareWindowHtml(withFinishBtn){
+ return `<div class="card cmp-win"><p class="sit">😠 화남 vs 😲 놀람 말투 비교 창</p><p class="dots" style="text-align:center">두 음성을 번갈아 들려주고, 어떤 차이가 있는지 함께 이야기해 보아요.</p><div class="row" style="justify-content:center"><button class="btn main" data-a="playCmp" data-k="ang">😠 화남 비교 음성 듣기</button><button class="btn main" data-a="playCmp" data-k="sur">😲 놀람 비교 음성 듣기</button></div><div class="cmp-grid"><div class="cmp-box"><b>😠 화남 말투</b><p class="r">말투의 느낌과 차이를 이야기해 보아요.</p></div><div class="cmp-box"><b>😲 놀람 말투</b><p class="r">말투의 느낌과 차이를 이야기해 보아요.</p></div></div><div class="row" style="justify-content:center"><button class="btn" data-a="card" data-v="sur">◀ 놀람 카드로 돌아가기</button>${withFinishBtn?'<button class="btn main" data-a="finishCmp">활동 마치기 ▶</button>':''}</div></div>`;
 }
 
 function setAdminVisible(show){
@@ -316,16 +310,18 @@ function render(){
  document.querySelector('.w').classList.remove('wide');
  document.documentElement.style.setProperty('--fs',S.big?1.25:1);
  const ids=ACT[S.act],lv=S.lv,c=C0(),id=cur();
- $('#ctl').innerHTML=['가','나','다'].map(v=>`<button class="btn ${lv===v?'on':''}" data-a="lv" data-v="${v}">${v} 수준</button>`).join('')+'<span class="sp"></span>'+['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+`<button class="btn" data-a="mode">👥 함께 하기</button>`;
+ $('#ctl').innerHTML=['가','나','다'].map(v=>`<button class="btn ${lv===v?'on':''}" data-a="lv" data-v="${v}">${v} 수준</button>`).join('')+'<span class="sp"></span>'+['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length&&!S.cmpView?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+`<button class="btn" data-a="mode">👥 함께 하기</button>`;
  $('#lvd').textContent='';
  let h='';
- if(S.i>=ids.length){
+ if(S.cmpView){
+  h=compareWindowHtml(true);
+ }else if(S.i>=ids.length){
   h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L.filter(x=>x.lv===lv))}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
  }else{
   const stp=['⓪ 상황 살펴보기','① 감정 고르기','② 말투 고르기','③ 말해 보기'];
   const hp=lv==='다'?`<div class="row">${stp.map((t,i)=>`<span class="chip ${S.st===i?'on':''}${S.st>i?' done':''}">${S.st>i?'✔ ':''}${t}</span>`).join('')}</div>`:lv==='나'?`<p class="dots">${c.e} 상황카드 · ${'⭐'.repeat(S.st)}${'☆'.repeat(4-S.st)}</p>`:'';
   const gaCls=lv==='가'?' ga-panel':'';
-  h=hp+`<div class="card${gaCls}"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${cardAudioRowHtml(id)}</div>`;
+  h=hp+`<div class="card${gaCls}"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
   if(S.st===0){
    h+=`<div class="card${gaCls}"><p class="sit">👀 어떤 상황인지 먼저 살펴봐요.</p><div class="row" style="justify-content:center"><button class="btn main ${lv==='가'?'ga-act':''}" data-a="s1start">문제 시작하기 ▶</button></div></div>`;
   }else if(S.st===1){
@@ -352,7 +348,7 @@ function render(){
    }
   }else if(S.st===3){
    h+=`<div class="card${gaCls}"><p class="sit">이제 친구가 되어 말해 볼까요?<br>예) “${c.line}”</p>${lv==='다'?'<div class="row"><button class="btn" data-a="play">🔊 먼저 듣고 따라 말해요</button></div>':''}<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button><button class="btn main ${lv==='가'?'ga-act':''}" data-a="rec">${S.rec?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${S.my?`<audio controls playsinline src="${S.my}"></audio><p>내 목소리를 들어 보고 골라 보세요.</p><div class="row"><button class="btn main ${lv==='가'?'ga-act':''}" data-a="good">👍 잘 말했어요</button><button class="btn ${lv==='가'?'ga-act':''}" data-a="again">🔁 다시 해 볼래요</button></div>`:''}</div>`;
-  }else h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button><button class="btn main ${lv==='가'?'ga-act':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button></div>`;
+  }else h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button><button class="btn main ${lv==='가'?'ga-act':''}" data-a="next">${id==='sur'?'차이 비교하기 ▶':'다음 카드 ▶'}</button></div>`;
  }
  if(S.fb)h+=`<div class="fb ${lv==='다'&&S.fb[0]==='no'?'soft':S.fb[0]}" role="status">${S.fb[1]}</div>`;
  $('#app').innerHTML=h;
@@ -403,6 +399,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='big'){S.big=S.big?0:1;render()}
  else if(a==='play')play();
  else if(a==='playCmp')playCard(d.k,true);
+ else if(a==='finishCmp'){S.cmpView=0;S.act=3;S.i=2;render()}
  else if(a==='say')say(d.t);
  else if(a==='s1start'){
   stopLiveRec();S.st=1;S.naAx=0;S.fb=null;
@@ -430,7 +427,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='rec'){stopLiveRec();if(window.speechSynthesis)speechSynthesis.cancel();toggleRec(u=>{S.my=u;S.rec=0;render()})}
  else if(a==='good'){stopLiveRec();S.st=4;L.push({lv:S.lv,act:S.act,e:C0().e,et:S.et,tt:S.tt});S.fb=['ok','멋져요! 말투로 감정을 잘 표현했어요. 👏'];render()}
  else if(a==='again'){stopLiveRec();S.my=null;S.fb=null;render()}
- else if(a==='next'){stopLiveRec();const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;if(n>3){S.act=3;S.i=2;Object.assign(S,{st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null});render()}else go(o[n]);if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}
+ else if(a==='next'){
+  stopLiveRec();
+  const o=['joy','sad','ang','sur'],n=o.indexOf(cur())+1;
+  if(n>3){
+   S.cmpView=1;S.fb=null;render();
+   if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true);
+  }else{go(o[n]);if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}
+ }
  else if(a==='mode'){stopLiveRec();S.split=S.split?0:1;go(cur())}
  else if(a==='sopt')emoS(d.l,d.v);
  else if(a==='spick'){
@@ -604,15 +608,18 @@ function renderSplit(){
  setAdminVisible(true);
  const ids=ACT[S.act],id=cur(),c=C[id];
  $('.w').classList.add('wide');
- $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="mode">한 명씩 하기</button>';
+ $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length&&!S.cmpView?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="mode">한 명씩 하기</button>';
  $('#lvd').textContent='';
  let h='';
- if(S.i>=ids.length)h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${angSurCompareCardHtml('sur')}${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
- else{
-  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${cardAudioRowHtml(id)}</div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
+ if(S.cmpView){
+  h=compareWindowHtml(false)+`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
+ }else if(S.i>=ids.length){
+  h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
+ }else{
+  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
   if(S.fb)h+=`<div class="fb ${S.fb[0]}" role="status">${S.fb[1]}</div>`;
   const prevBtn=S.ph>0?`<button class="btn" data-a="sprev">◀ 이전 단계</button>`:'';
-  const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>`;
+  const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'차이 비교하기 ▶':'다음 카드 ▶'}</button>`;
   h+=`<div class="row"><p class="dots">지금은 ${PH_NAMES[S.ph]} 단계</p>${prevBtn}${nextBtn}</div>`;
  }
  $('#app').innerHTML=h;
@@ -625,7 +632,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 function getCurrentPresence(){
  const ids=ACT[S.act],id=cur(),dn=S.i>=ids.length;
- if(S.role==='T')return {r:'T',card:id,ph:S.ph,dn:dn?1:0};
+ if(S.role==='T')return {r:'T',card:id,ph:S.ph,dn:dn?1:0,cmp:S.cmpView?1:0};
  const l=S.role,t=T[l]||{};
  return {r:l,card:id,ph:S.ph,e:t.e||null,t:t.t||null,s:(t.ok&&S.ph===3)?1:0};
 }
@@ -668,7 +675,7 @@ async function pullPeers(){
 }
 
 function sync(o){pushPresence(o,false)}
-const cardH=(c,pl,id)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${pl?cardAudioRowHtml(id):''}</div>`;
+const cardH=(c,pl)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
 function pt(l){
  const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
  const p=d.find(x=>x.card===cur());
@@ -679,13 +686,21 @@ function renderT(){
  setAdminVisible(true);
  const ids=ACT[S.act],id=cur(),c=C[id],dn=S.i>=ids.length;
  $('.w').classList.add('wide');
- $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
+ $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&!dn&&!S.cmpView?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="role" data-v="">역할 바꾸기</button>';
  $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중'}`;
  const prevBtn=S.ph>0?`<button class="btn" data-a="sprev">◀ 이전 단계</button>`:'';
- const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn main" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>`;
- $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${angSurCompareCardHtml('sur')}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,1,id)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${PH_NAMES[S.ph]} 단계</p>${prevBtn}${nextBtn}</div>`;
+ const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn main" data-a="next">${id==='sur'?'차이 비교하기 ▶':'다음 카드 ▶'}</button>`;
+ let bodyH='';
+ if(S.cmpView){
+  bodyH=compareWindowHtml(true);
+ }else if(dn){
+  bodyH=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
+ }else{
+  bodyH=cardH(c,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${PH_NAMES[S.ph]} 단계</p>${prevBtn}${nextBtn}</div>`;
+ }
+ $('#app').innerHTML=bodyH;
  $('#adm').innerHTML=adminPanelHtml();
- sync({r:'T',card:id,ph:S.ph,dn:dn?1:0});
+ sync({r:'T',card:id,ph:S.ph,dn:dn?1:0,cmp:S.cmpView?1:0});
 }
 function renderS(){
  setAdminVisible(false);
@@ -705,7 +720,7 @@ function follow(){
  if(!hasGas()||!S.role||S.role==='T'||S.role==='L')return;
  const tp=PEERS.map(p=>p.presence).find(p=>p&&p.r==='T');
  if(!tp)return;
- const tKey=`${tp.card}|${tp.ph}|${tp.dn?1:0}`;
+ const tKey=`${tp.card}|${tp.ph}|${tp.dn?1:0}|${tp.cmp?1:0}`;
  if(tKey===lastAppliedTeacherKey)return;
  lastAppliedTeacherKey=tKey;
  if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
