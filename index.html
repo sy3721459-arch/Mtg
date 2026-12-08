@@ -248,7 +248,7 @@ function playCard(k, useCmp){
 function play(){playCard(cur(),false)}
 
 function compareWindowHtml(withFinishBtn){
- return `<div class="card cmp-win"><p class="sit">😠 화남 vs 😲 놀람 말투 비교 창</p><p class="dots" style="text-align:center">두 음성을 번갈아 들려주고, 어떤 차이가 있는지 함께 이야기해 보아요.</p><div class="row" style="justify-content:center"><button class="btn main" data-a="playCmp" data-k="ang">😠 화남 비교 음성 듣기</button><button class="btn main" data-a="playCmp" data-k="sur">😲 놀람 비교 음성 듣기</button></div><div class="cmp-grid"><div class="cmp-box"><b>😠 화남 말투</b><p class="r">말투의 느낌과 차이를 이야기해 보아요.</p></div><div class="cmp-box"><b>😲 놀람 말투</b><p class="r">말투의 느낌과 차이를 이야기해 보아요.</p></div></div><div class="row" style="justify-content:center"><button class="btn" data-a="card" data-v="sur">◀ 놀람 카드로 돌아가기</button>${withFinishBtn?'<button class="btn main" data-a="finishCmp">활동 마치기 ▶</button>':''}</div></div>`;
+ return `<div class="card cmp-win"><p class="sit">😠 화남 vs 😲 놀람 말투 비교 창</p><p class="dots" style="text-align:center">두 음성을 번갈아 들려주고, 어떤 차이가 있는지 함께 이야기해 보아요.</p><div class="row" style="justify-content:center"><button class="btn main" data-a="playCmp" data-k="ang">😠 화남 비교 음성 듣기</button><button class="btn main" data-a="playCmp" data-k="sur">😲 놀람 비교 음성 듣기</button></div><div class="cmp-grid"><div class="cmp-box"><b>😠 화남 말투</b><p class="r">말투의 느낌과 차이를 이야기해 보아요.</p></div><div class="cmp-box"><b>😲 놀람 말투</b><p class="r">말투의 느낌과 차이를 이야기해 보아요.</p></div></div><div class="row" style="justify-content:center"><button class="btn" data-a="backToSur">◀ 놀람 카드로 돌아가기</button>${withFinishBtn?'<button class="btn main" data-a="finishCmp">활동 마치기 ▶</button>':''}</div></div>`;
 }
 
 function setAdminVisible(show){
@@ -395,11 +395,20 @@ function handleInstantChoiceLv(lv, isEmo, val, key){
 }
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,a=d.a;
- if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v)}
+ if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v);if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}
+ else if(a==='backToSur'){
+  S.cmpView=0;
+  S.act=3;
+  S.i=1;
+  S.ph=3;
+  S.st=4;
+  render();
+  if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true);
+ }
  else if(a==='big'){S.big=S.big?0:1;render()}
  else if(a==='play')play();
  else if(a==='playCmp')playCard(d.k,true);
- else if(a==='finishCmp'){S.cmpView=0;S.act=3;S.i=2;render()}
+ else if(a==='finishCmp'){S.cmpView=0;S.act=3;S.i=2;render();if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true)}
  else if(a==='say')say(d.t);
  else if(a==='s1start'){
   stopLiveRec();S.st=1;S.naAx=0;S.fb=null;
@@ -724,6 +733,7 @@ function follow(){
  if(tKey===lastAppliedTeacherKey)return;
  lastAppliedTeacherKey=tKey;
  if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
+ if(tp.cmp){return}
  if(tp.card!==cur()||S.i>=2){setCardState(tp.card);S.ph=tp.ph;render();return}
  if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});resetHelpState((S.role==='나'||S.role==='다')&&(S.ph===1||S.ph===2));render();return}
 }
