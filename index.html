@@ -16,15 +16,20 @@ h1{font-size:1.25em;margin:0 0 4px;font-weight:500;letter-spacing:-.01em;text-al
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 .btn.on,.btn.sel{border-color:var(--pr);background:var(--sf);color:var(--pr);box-shadow:0 0 0 1px var(--pr)}
+.btn.hint-ans{border:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--cd));font-weight:700;box-shadow:0 0 0 2px var(--ok)}
 .btn.main{background:var(--pr);color:var(--mt);border-color:var(--pr)}
 .btn.rec-on{background:var(--no);color:var(--mt);border-color:var(--no)}
 .ga-panel{border:2px solid #e67700;border-left:8px solid #e67700;background:#fffaf0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ga-panel{background:#262118;border-color:#ffa94d;border-left-color:#ffa94d}}
 :root[data-theme=dark] .ga-panel{background:#262118;border-color:#ffa94d;border-left-color:#ffa94d}
-.btn.ga-big{min-height:124px;padding:22px 24px;font-size:1.45em;font-weight:600;border-radius:20px;border-width:2px}
-.btn.ga-act{min-height:88px;padding:16px 26px;font-size:1.22em;font-weight:600;border-radius:18px}
-.ga-opts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.btn.ga-big{min-height:156px;padding:28px 26px;font-size:1.7em;font-weight:700;border-radius:22px;border-width:2px}
+.btn.ga-act{min-height:106px;padding:20px 28px;font-size:1.38em;font-weight:700;border-radius:20px}
+.ga-opts{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .card{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0}
+.cmp-card{border:2px solid var(--pr);background:color-mix(in srgb,var(--sf) 55%,var(--cd))}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}
+.cmp-box{background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.cmp-box b{display:block;margin-bottom:6px;font-size:1.05em}
 .pic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:150px;padding:16px;background:var(--bg);border-radius:12px;overflow:hidden}
 .pic img{max-width:100%;max-height:200px;border-radius:8px;object-fit:contain}.chars{display:flex;gap:8px;align-items:center}.em{font-size:64px}.who{font-size:72px}.bub{position:relative;background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:10px 16px;max-width:300px;text-align:center}.bub:before{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-6px;width:12px;height:12px;background:var(--cd);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
 .sit{font-size:1.15em;font-weight:500;text-align:center;margin:10px 0}
@@ -55,6 +60,8 @@ const CLIENT_ID = (sessionStorage.getItem('malto_cid') || (() => {
   sessionStorage.setItem('malto_cid', id);
   return id;
 })());
+const ANG_CMP_AUDIO = 'ang_cmp.mp3';
+const SUR_CMP_AUDIO = 'sur_cmp.mp3';
 
 window.addEventListener('error',function(e){
  var a=document.getElementById('app');
@@ -69,10 +76,10 @@ window.addEventListener('unhandledrejection',function(e){
 const C={
 joy:{e:'기쁨',pic:'🎁',img:'joy.png',audio:'joy.mp3',sit:'친구가 선물을 받았어요.',line:'야호, 선물이야! 신난다!',v:{s:'fast',p:'high',l:'big'},syn:['기쁘','기뻐','기쁜','기뻤','기분','행복','신나','신난','좋','야호']},
 sad:{e:'슬픔',pic:'🐹',img:'sad.png',audio:'sad.mp3',sit:'키우던 햄스터가 사라졌어요.',line:'햄스터를 잃어버려서 너무 슬퍼요.',v:{s:'slow',p:'low',l:'small'},syn:['슬프','슬퍼','슬픈','슬펐','속상','우울','눈물','잃어']},
-ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노','망가','열받']},
-sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝','어머','벌레']}};
+ang:{e:'화남',pic:'🏚️',img:'ang.png',audio:'ang.mp3',cmpAudio:ANG_CMP_AUDIO,sit:'열심히 만든 집이 망가졌어요.',line:'내 작품이 다 망가졌잖아!',v:{s:'fast',p:'high',l:'big'},syn:['화','짜증','성났','분노','망가','열받']},
+sur:{e:'놀람',pic:'🐛',img:'sur.png',audio:'sur.mp3',cmpAudio:SUR_CMP_AUDIO,sit:'갑자기 벌레가 나타났어요.',line:'어머나, 벌레가 있어 깜짝이야!',v:{s:'fast',p:'high',l:'big'},syn:['놀라','놀란','놀랐','깜짝','어머','벌레']}};
 const $=s=>document.querySelector(s);
-const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'},X={기쁨:'슬픔',슬픔:'기쁨',화남:'기쁨',놀람:'슬픔'};
+const F={기쁨:'😊',슬픔:'😢',화남:'😠',놀람:'😲'};
 const EM=['기쁨','슬픔','화남','놀람'];
 const AX=[['s','빠르기',[['fast','빠르게','🐇'],['slow','느리게','🐢']]],['p','높낮이',[['high','높게','⬆️'],['low','낮게','⬇️']]],['l','크기',[['big','크게','🔊'],['small','작게','🔈']]]];
 const N={fast:'빠르게',slow:'느리게',high:'높게',low:'낮게',big:'크게',small:'작게'};
@@ -80,7 +87,7 @@ const ACT={2:['joy','sad'],3:['ang','sur']},P={fast:1.12,slow:.85,high:1.15,low:
 const PH_NAMES=['⓪ 상황 살펴보기 (발문)','① 감정 고르기','② 말투 고르기','③ 말해 보기'];
 const S={lv:'나',act:2,i:0,st:0,naAx:0,et:0,tt:0,sel:{},fb:null,my:null,rec:0,big:0,split:1,role:null},L=[];
 let mr,ch=[],liveRec=null,liveTargetId=null,curAudio=null,isPulling=false,lastAppliedTeacherKey='',lastPresenceObj=null,lastSentAt=0;
-let naHelpStep=0,naHelpReadyAt=0,naHelpTimer=null;
+let helpStep=0,helpReadyAt=0,helpTimer=null;
 const cur=()=>ACT[S.act][Math.min(S.i,1)],C0=()=>C[cur()];
 const picBlock=c=>{
  const fbHtml=`<div class="chars"><span class="who">🧒</span><span class="em">${c.pic}</span></div>`;
@@ -88,50 +95,57 @@ const picBlock=c=>{
  return `<img src="${c.img}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
 };
 
-function startNaHelpCooldown(){
- if(naHelpTimer){clearInterval(naHelpTimer);naHelpTimer=null}
- naHelpStep=0;
- naHelpReadyAt=Date.now()+3000;
- naHelpTimer=setInterval(()=>{
-  if(Date.now()>=naHelpReadyAt){
-   clearInterval(naHelpTimer);
-   naHelpTimer=null;
+function startHelpCooldown(){
+ if(helpTimer){clearInterval(helpTimer);helpTimer=null}
+ helpReadyAt=Date.now()+3000;
+ helpTimer=setInterval(()=>{
+  if(Date.now()>=helpReadyAt){
+   clearInterval(helpTimer);
+   helpTimer=null;
    if(!isBusyMedia())render();
   }else if(!isBusyMedia()){
-   const rem=Math.max(1,Math.ceil((naHelpReadyAt-Date.now())/1000));
-   document.querySelectorAll('[data-na-help-btn]').forEach(btn=>{
+   const rem=Math.max(1,Math.ceil((helpReadyAt-Date.now())/1000));
+   document.querySelectorAll('[data-help-btn]').forEach(btn=>{
     btn.textContent=`🙋 도움 (${rem}초)`;
    });
   }
  },250);
 }
 
-function getNaHelpBtnHtml(tObj){
+function resetHelpState(startTimer){
+ helpStep=0;
+ if(startTimer)startHelpCooldown();
+ else{
+  if(helpTimer){clearInterval(helpTimer);helpTimer=null}
+  helpReadyAt=0;
+ }
+}
+
+function getHelpBtnHtml(tObj, lv){
  const obj=tObj||S;
  if(obj.ok)return '';
  if(S.ph!==1 && S.ph!==2)return '';
- const rem=Math.max(0,Math.ceil((naHelpReadyAt-Date.now())/1000));
+ if(lv!=='나' && lv!=='다')return '';
+ if(helpStep>=2)return '';
+ const rem=Math.max(0,Math.ceil((helpReadyAt-Date.now())/1000));
  if(rem>0){
-  return `<button class="btn" data-a="shelp" data-na-help-btn="1" disabled>🙋 도움 (${rem}초)</button>`;
+  return `<button class="btn" data-a="shelp" data-help-btn="1" disabled>🙋 도움 (${rem}초)</button>`;
  }
- return `<button class="btn" data-a="shelp" data-na-help-btn="1" ${naHelpStep>=1?'disabled':''}>🙋 도움</button>`;
+ return `<button class="btn" data-a="shelp" data-help-btn="1">🙋 도움</button>`;
 }
 
-function getNaFilteredEmoOpts(c){
- if(naHelpStep>=1){
-  const keep=EM.filter(n=>n===c.e || n===X[c.e]);
-  return keep.length>=2?keep:[c.e,EM.find(n=>n!==c.e)];
- }
- return EM;
+function getTwoEmoOpts(c){
+ const other=EM.filter(n=>n!==c.e);
+ const alt=other[(S.i+S.act)%other.length];
+ return S.i%2?[alt,c.e]:[c.e,alt];
 }
 
-function getNaFilteredToneOpts(axIdx, c){
+function getTwoToneOpts(axIdx, c){
  const ax=AX[axIdx];
  const ansVal=c.v[ax[0]];
- if(naHelpStep>=1){
-  return ax[2].filter(o=>o[0]===ansVal || o[0]!==ansVal).slice(0,2);
- }
- return ax[2];
+ const ansOpt=ax[2].find(o=>o[0]===ansVal);
+ const otherOpt=ax[2].find(o=>o[0]!==ansVal);
+ return S.i%2?[otherOpt,ansOpt]:[ansOpt,otherOpt];
 }
 
 function isBusyMedia(){
@@ -201,28 +215,46 @@ function go(k){setCardState(k);render()}
 function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.92;speechSynthesis.speak(u)}
 const rd=t=>`<div class="row"><button class="btn" data-a="say" data-t="${t}">🔊 읽어 주기</button></div>`;
 
-function playSpeechFallback(c){
+function playCardSpeech(k){
+ const c=C[k];
+ if(!c)return;
  if(!window.speechSynthesis){fb('no','다시 생각해볼까요?');return}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(c.line);
  u.lang='ko-KR';
- u.rate=P[c.v.s]||1;
- u.pitch=P[c.v.p]||1;
- u.volume=P[c.v.l]||1;
+ if(k==='ang'){u.rate=1.22;u.pitch=0.78;u.volume=1;}
+ else if(k==='sur'){u.rate=1.28;u.pitch=1.42;u.volume=1;}
+ else{u.rate=P[c.v.s]||1;u.pitch=P[c.v.p]||1;u.volume=P[c.v.l]||1;}
  speechSynthesis.speak(u);
 }
 
-function play(){
- const c=C0();
+function playCard(k, useCmp){
+ const targetKey=k||cur();
+ const c=C[targetKey];
+ if(!c)return;
  if(curAudio){try{curAudio.pause()}catch(e){}curAudio=null}
  if(window.speechSynthesis){try{speechSynthesis.cancel()}catch(e){}}
- if(c.audio){
-  const au=new Audio(c.audio);
+ const src=useCmp?c.cmpAudio:c.audio;
+ if(src){
+  const au=new Audio(src);
   curAudio=au;
-  au.play().catch(()=>playSpeechFallback(c));
+  au.play().catch(()=>playCardSpeech(targetKey));
   return;
  }
- playSpeechFallback(c);
+ playCardSpeech(targetKey);
+}
+
+function play(){playCard(cur(),false)}
+
+function angSurCompareCardHtml(activeKey){
+ return `<div class="card cmp-card"><p class="sit">😠 화남 vs 😲 놀람 말투 차이 비교하기</p><p class="dots" style="text-align:center">두 음성을 번갈아 듣고, 어떤 차이가 있는지 함께 이야기해 보아요.</p><div class="row" style="justify-content:center"><button class="btn ${activeKey==='ang'?'main':''}" data-a="playCmp" data-k="ang">😠 화남 비교 음성 듣기</button><button class="btn ${activeKey==='sur'?'main':''}" data-a="playCmp" data-k="sur">😲 놀람 비교 음성 듣기</button></div><div class="cmp-grid"><div class="cmp-box"><b>😠 화남 말투</b><p class="r">빠르기 · 높이 · 크기 차이를 들어 보아요.</p></div><div class="cmp-box"><b>😲 놀람 말투</b><p class="r">빠르기 · 높이 · 크기 차이를 들어 보아요.</p></div></div></div>`;
+}
+
+function cardAudioRowHtml(id){
+ if(id==='ang'||id==='sur'){
+  return `<div class="row" style="justify-content:center"><button class="btn ${id==='ang'?'main':''}" data-a="playCmp" data-k="ang">😠 화남 비교 듣기</button><button class="btn ${id==='sur'?'main':''}" data-a="playCmp" data-k="sur">😲 놀람 비교 듣기</button></div>`+angSurCompareCardHtml(id);
+ }
+ return `<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>`;
 }
 
 function setAdminVisible(show){
@@ -248,7 +280,7 @@ function emo(a){
  if(ok){
   S.st=2;
   S.naAx=0;
-  startNaHelpCooldown();
+  resetHelpState(S.lv==='나'||S.lv==='다');
   S.fb=['ok',`맞아요! 친구는 ${c.e}을 느끼고 있어요. ${F[c.e]}`];
  }else{
   S.fb=['no','다시 생각해볼까요?'];
@@ -263,6 +295,7 @@ function tone(g){
  const ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
  if(!bad.length){
   S.st=3;
+  resetHelpState(false);
   S.fb=['ok',`정답이에요! 친구는 ${ans} 말했어요.`];
  }else{
   S.fb=['no','다시 생각해볼까요?'];
@@ -292,21 +325,27 @@ function render(){
   const stp=['⓪ 상황 살펴보기','① 감정 고르기','② 말투 고르기','③ 말해 보기'];
   const hp=lv==='다'?`<div class="row">${stp.map((t,i)=>`<span class="chip ${S.st===i?'on':''}${S.st>i?' done':''}">${S.st>i?'✔ ':''}${t}</span>`).join('')}</div>`:lv==='나'?`<p class="dots">${c.e} 상황카드 · ${'⭐'.repeat(S.st)}${'☆'.repeat(4-S.st)}</p>`:'';
   const gaCls=lv==='가'?' ga-panel':'';
-  h=hp+`<div class="card${gaCls}"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p><div class="row"><button class="btn main ${lv==='가'?'ga-act':''}" data-a="play">🔊 친구 말투 듣기</button></div></div>`;
+  h=hp+`<div class="card${gaCls}"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${cardAudioRowHtml(id)}</div>`;
   if(S.st===0){
    h+=`<div class="card${gaCls}"><p class="sit">👀 어떤 상황인지 먼저 살펴봐요.</p><div class="row" style="justify-content:center"><button class="btn main ${lv==='가'?'ga-act':''}" data-a="s1start">문제 시작하기 ▶</button></div></div>`;
   }else if(S.st===1){
    h+=`<div class="card${gaCls}"><p class="sit">친구는 어떤 감정일까요?</p>${lv==='나'?rd('친구는 어떤 감정일까요?'):''}`;
-   const o=lv==='나'?getNaFilteredEmoOpts(c):(lv==='가'?EM:(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
-   h+=`<div class="opts ${lv==='가'?'ga-opts':''}">${o.map(n=>`<button class="btn ${lv==='가'?'ga-big':''} ${S.sel.emo===n?'sel':''}" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`;
-   h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn ${lv==='가'?'ga-act':''}" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
+   const o=(lv==='나'||lv==='다')?getTwoEmoOpts(c):EM;
+   h+=`<div class="opts ${lv==='가'?'ga-opts':''}">${o.map(n=>{
+    const hintCls=((lv==='나'||lv==='다')&&helpStep>=2&&n===c.e)?' hint-ans':'';
+    return `<button class="btn ${lv==='가'?'ga-big':''} ${S.sel.emo===n?'sel':''}${hintCls}" data-a="opt" data-v="${n}">${lv==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`;
+   }).join('')}</div>`;
+   h+=`<div class="row"><button class="btn ${lv==='가'?'ga-act':''}" data-a="s1prev">◀ 이전 단계</button>${getHelpBtnHtml(S,lv)}${S.fb&&S.fb[0]==='no'?`<button class="btn ${lv==='가'?'ga-act':''}" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
   }else if(S.st===2){
    h+=`<div class="card${gaCls}"><p class="sit">친구는 어떻게 말했을까요?</p>${lv==='나'?rd('친구는 어떻게 말했을까요?'):''}`;
    if(lv==='나'||lv==='다'){
     const axIdx=S.naAx||0;
     const x=AX[axIdx];
-    const opts=lv==='나'?getNaFilteredToneOpts(axIdx,c):x[2];
-    h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>`<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div><div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${lv==='나'?getNaHelpBtnHtml(S):''}${S.fb&&S.fb[0]==='no'?`<button class="btn" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
+    const opts=getTwoToneOpts(axIdx,c);
+    h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>{
+     const hintCls=(helpStep>=2&&o[0]===c.v[x[0]])?' hint-ans':'';
+     return `<button class="btn ${S.sel[x[0]]===o[0]?'sel':''}${hintCls}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${lv==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`;
+    }).join('')}</div></div><div class="row"><button class="btn" data-a="s1prev">◀ 이전 단계</button>${getHelpBtnHtml(S,lv)}${S.fb&&S.fb[0]==='no'?`<button class="btn" data-a="retry1">🔁 다시 해 보기</button>`:''}</div></div>`;
    }else{
     h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ga-opts">${x[2].map(o=>`<button class="btn ga-big ${S.sel[x[0]]===o[0]?'sel':''}" data-a="pick" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
     h+=`<div class="row"><button class="btn ga-act" data-a="s1prev">◀ 이전 단계</button>${S.fb&&S.fb[0]==='no'?`<button class="btn ga-act" data-a="retry1">🔁 다시 해 보기</button>`:''}<button class="btn main ga-act" data-a="chk">✅ 정답 확인</button></div></div>`;
@@ -329,7 +368,7 @@ function handleInstantChoiceLv(lv, isEmo, val, key){
   if(ok){
    S.st=2;
    S.naAx=0;
-   if(lv==='나')startNaHelpCooldown();
+   resetHelpState(true);
    S.fb=['ok',`맞아요! 친구는 ${c.e}을 느끼고 있어요. ${F[c.e]}`];
   }else{
    S.fb=['no','다시 생각해볼까요?'];
@@ -348,11 +387,12 @@ function handleInstantChoiceLv(lv, isEmo, val, key){
  }
  if(axIdx<2){
   S.naAx=axIdx+1;
-  if(lv==='나')startNaHelpCooldown();
+  resetHelpState(true);
   S.fb=['ok',`맞아요! ${AX[axIdx][1]}를 잘 골랐어요.`];
  }else{
   const ans=AX.map(x=>N[c.v[x[0]]]).join(' · ');
   S.st=3;
+  resetHelpState(false);
   S.fb=['ok',`정답이에요! 친구는 ${ans} 말했어요.`];
  }
  render();
@@ -362,17 +402,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='lv'){S.lv=d.v;go(cur())}else if(a==='card'){go(d.v)}
  else if(a==='big'){S.big=S.big?0:1;render()}
  else if(a==='play')play();
+ else if(a==='playCmp')playCard(d.k,true);
  else if(a==='say')say(d.t);
  else if(a==='s1start'){
   stopLiveRec();S.st=1;S.naAx=0;S.fb=null;
-  if(S.lv==='나')startNaHelpCooldown();
+  resetHelpState(S.lv==='나'||S.lv==='다');
   render();
  }
  else if(a==='s1prev'){
   stopLiveRec();
   if(S.st>0){
    S.st--;S.naAx=0;S.fb=null;
-   if(S.lv==='나'&&(S.st===1||S.st===2))startNaHelpCooldown();
+   resetHelpState((S.lv==='나'||S.lv==='다')&&(S.st===1||S.st===2));
    render();
   }
  }
@@ -423,7 +464,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    S.ph++;
    ['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});
    S.fb=null;
-   if(S.role==='나'||S.split)startNaHelpCooldown();
+   resetHelpState(S.role==='나'||S.role==='다'||S.split);
    render();
    if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true);
   }
@@ -434,23 +475,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    S.ph--;
    ['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});
    S.fb=null;
-   if((S.role==='나'||S.split)&&(S.ph===1||S.ph===2))startNaHelpCooldown();
+   resetHelpState((S.role==='나'||S.role==='다'||S.split)&&(S.ph===1||S.ph===2));
    render();
    if(hasGas()&&S.role==='T')pushPresence(getCurrentPresence(),true);
   }
  }
  else if(a==='shelp'){
-  if(Date.now()<naHelpReadyAt)return;
-  if(naHelpStep===0){
-   naHelpStep=1;
-   S.fb=['soft','선택지가 줄었어요.'];
+  if(Date.now()<helpReadyAt)return;
+  if(helpStep===0){
+   helpStep=1;
+   startHelpCooldown();
+   S.fb=['soft','전자칠판의 그림에 나온 표정을 한 번 살펴볼까요?'];
+  }else if(helpStep===1){
+   helpStep=2;
+   S.fb=['soft','정답 단서가 표시되었어요.'];
   }
   render();
  }
 });
 
 let T;const nt=()=>({st:0,ok:0,help:0,ax:0,et:0,tt:0,sel:{},fb:null,my:null});
-function resetT(){T={가:nt(),나:nt(),다:nt()};S.ph=0;naHelpStep=0}
+function resetT(){T={가:nt(),나:nt(),다:nt()};S.ph=0;resetHelpState(false)}
 
 function handleSplitInstantTone(l, key, val){
  const c=C0(),t=T[l];
@@ -467,7 +512,7 @@ function handleSplitInstantTone(l, key, val){
  }
  if(axIdx<2){
   t.ax=axIdx+1;
-  if(l==='나')startNaHelpCooldown();
+  if(l==='나'||l==='다')resetHelpState(true);
   t.t=[AX.map(x=>N[t.sel[x[0]]]||'?').join('·'),0];
   t.fb=['ok',`맞아요! ${AX[axIdx][1]}를 잘 골랐어요.`];
  }else{
@@ -527,23 +572,29 @@ function pn(l){
  if(S.ph<3)h+=`<p class="sit">${q}</p>`;
  if(t.ok){h+='<p class="dots">✔ 완료</p>'}
  else if(S.ph===1){
-  const opts=l==='가'?EM:(l==='나'?getNaFilteredEmoOpts(c):(S.i%2?[X[c.e],c.e]:[c.e,X[c.e]]));
-  h+=`<div class="opts ${l==='가'?'ga-opts':''}">${opts.map(n=>`<button class="btn ${l==='가'?'ga-big':''} ${t.sel.emo===n?'sel':''}" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`).join('')}</div>`;
+  const opts=(l==='나'||l==='다')?getTwoEmoOpts(c):EM;
+  h+=`<div class="opts ${l==='가'?'ga-opts':''}">${opts.map(n=>{
+   const hintCls=((l==='나'||l==='다')&&helpStep>=2&&n===c.e)?' hint-ans':'';
+   return `<button class="btn ${l==='가'?'ga-big':''} ${t.sel.emo===n?'sel':''}${hintCls}" data-a="sopt" data-l="${l}" data-v="${n}">${l==='다'?`<span class="ico">${F[n]}</span>`:''}${n}</button>`;
+  }).join('')}</div>`;
  }
  else if(S.ph===2){
   if(l==='나'||l==='다'){
    const axIdx=t.ax||0;
    const x=AX[axIdx];
-   const opts=l==='나'?getNaFilteredToneOpts(axIdx,c):x[2];
-   h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>`<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`).join('')}</div></div>`;
+   const opts=getTwoToneOpts(axIdx,c);
+   h+=`<div class="ax"><b>${x[1]} (${axIdx+1}/3)</b><div class="opts">${opts.map(o=>{
+    const hintCls=(helpStep>=2&&o[0]===c.v[x[0]])?' hint-ans':'';
+    return `<button class="btn ${t.sel[x[0]]===o[0]?'sel':''}${hintCls}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${l==='다'?`<span class="ico">${o[2]}</span>`:''}${o[1]}</button>`;
+   }).join('')}</div></div>`;
   }else{
    h+=AX.map(x=>`<div class="ax"><b>${x[1]}</b><div class="opts ga-opts">${x[2].map(o=>`<button class="btn ga-big ${t.sel[x[0]]===o[0]?'sel':''}" data-a="spick" data-l="${l}" data-k="${x[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')+`<div class="row"><button class="btn main ga-act" data-a="schk" data-l="${l}">✅ 정답 확인</button></div>`;
   }
  }
  else if(S.ph===3){const rc=mr&&mr.state==='recording'&&S.recLv===l;h+=`<p class="sit">친구가 되어 말해 볼까요?</p><div class="row"><button class="btn main ${l==='가'?'ga-act':''}" data-a="srec" data-l="${l}">${rc?'⏹ 멈추기':'🎙 녹음하기'}</button></div>${t.my?`<audio controls playsinline src="${t.my}"></audio><div class="row"><button class="btn main ${l==='가'?'ga-act':''}" data-a="sgood" data-l="${l}">👍 잘 말했어요</button><button class="btn ${l==='가'?'ga-act':''}" data-a="sagain" data-l="${l}">🔁 다시</button></div>`:''}`}
  else h+='<div class="fb ok">✔ 완료</div>';
- if(l==='나'&&!t.ok&&(S.ph===1||S.ph===2)){
-  h+=`<div class="row">${getNaHelpBtnHtml(t)}</div>`;
+ if((l==='나'||l==='다')&&!t.ok&&(S.ph===1||S.ph===2)){
+  h+=`<div class="row">${getHelpBtnHtml(t,l)}</div>`;
  }
  if(!t.ok && t.fb && t.fb[0]==='no')h+=`<div class="row"><button class="btn ${l==='가'?'ga-act':''}" data-a="sretry" data-l="${l}">🔁 다시 해 보기</button></div>`;
  if(t.fb)h+=`<div class="fb ${l==='다'&&t.fb[0]==='no'?'soft':t.fb[0]}" role="status">${t.fb[1]}</div>`;
@@ -556,9 +607,9 @@ function renderSplit(){
  $('#ctl').innerHTML=['joy','sad','ang','sur'].map(k=>`<button class="btn ${id===k&&S.i<ids.length?'on':''}" data-a="card" data-v="${k}">${F[C[k].e]} ${C[k].e}</button>`).join('')+'<button class="btn" data-a="mode">한 명씩 하기</button>';
  $('#lvd').textContent='';
  let h='';
- if(S.i>=ids.length)h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
+ if(S.i>=ids.length)h=`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${angSurCompareCardHtml('sur')}${tbl(L)}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`;
  else{
-  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p><div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div></div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
+  h=`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${cardAudioRowHtml(id)}</div><div class="grid3">${['가','나','다'].map(pn).join('')}</div>`;
   if(S.fb)h+=`<div class="fb ${S.fb[0]}" role="status">${S.fb[1]}</div>`;
   const prevBtn=S.ph>0?`<button class="btn" data-a="sprev">◀ 이전 단계</button>`:'';
   const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn ${['가','나','다'].every(l=>T[l].ok)?'main':''}" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>`;
@@ -617,7 +668,7 @@ async function pullPeers(){
 }
 
 function sync(o){pushPresence(o,false)}
-const cardH=(c,pl)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${pl?'<div class="row" style="justify-content:center"><button class="btn main" data-a="play">🔊 친구 말투 듣기</button></div>':''}</div>`;
+const cardH=(c,pl,id)=>`<div class="card"><div class="pic"><div class="bub">“${c.line}”</div>${picBlock(c)}</div><p class="sit">${c.sit}</p>${pl?cardAudioRowHtml(id):''}</div>`;
 function pt(l){
  const d=PEERS.filter(p=>p.presence&&p.presence.r===l).sort((a,b)=>b.updatedAt-a.updatedAt).map(p=>p.presence);
  const p=d.find(x=>x.card===cur());
@@ -632,7 +683,7 @@ function renderT(){
  $('#lvd').textContent=`방 코드: ${ROOM_CODE} · ${CONNECTED?'🟢 연결됨':'⚪ 연결 중'}`;
  const prevBtn=S.ph>0?`<button class="btn" data-a="sprev">◀ 이전 단계</button>`:'';
  const nextBtn=S.ph<3?`<button class="btn main" data-a="sphase">다음 단계 ▶</button>`:`<button class="btn main" data-a="next">${id==='sur'?'마치기 ▶':'다음 카드 ▶'}</button>`;
- $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p><div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,1)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${PH_NAMES[S.ph]} 단계</p>${prevBtn}${nextBtn}</div>`;
+ $('#app').innerHTML=dn?`<div class="card"><p class="sit">🎉 모든 상황카드를 마쳤어요!</p>${angSurCompareCardHtml('sur')}<div class="row"><button class="btn main" data-a="card" data-v="joy">처음부터 다시 ▶</button></div></div>`:cardH(c,1,id)+`<div class="grid3">${['가','나','다'].map(pt).join('')}</div><div class="row"><p class="dots">지금은 ${PH_NAMES[S.ph]} 단계</p>${prevBtn}${nextBtn}</div>`;
  $('#adm').innerHTML=adminPanelHtml();
  sync({r:'T',card:id,ph:S.ph,dn:dn?1:0});
 }
@@ -659,7 +710,7 @@ function follow(){
  lastAppliedTeacherKey=tKey;
  if(tp.dn){if(S.i<2){S.act=3;S.i=2;render()}return}
  if(tp.card!==cur()||S.i>=2){setCardState(tp.card);S.ph=tp.ph;render();return}
- if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});if(S.role==='나'&&(S.ph===1||S.ph===2))startNaHelpCooldown();render();return}
+ if(tp.ph!==S.ph){S.ph=tp.ph;['가','나','다'].forEach(l=>{T[l].ok=0;T[l].fb=null;T[l].help=0;T[l].ax=0});resetHelpState((S.role==='나'||S.role==='다')&&(S.ph===1||S.ph===2));render();return}
 }
 
 function keepAliveTick(){
