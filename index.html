@@ -97,6 +97,20 @@ const picBlock=c=>{
  return `<img src="${c.img}" alt="${c.sit}" onerror="this.outerHTML='<div class=\\'chars\\'><span class=\\'who\\'>🧒</span><span class=\\'em\\'>${c.pic}</span></div>'">`;
 };
 
+function getToneHelpPrompt(axIdx){
+ if(axIdx===0)return '친구가 말을 얼마나 빠르게 했는지 생각해 볼까요?';
+ if(axIdx===1)return '목소리의 높낮이가 높았는지 낮았는지 생각해 볼까요?';
+ return '소리의 크기가 컸는지 작았는지 생각해 볼까요?';
+}
+
+function getFirstHelpPrompt(lv, tObj){
+ if(S.ph===1){
+  return '그림 속 표정과 어떤 일이 일어났는지 살펴볼까요?';
+ }
+ const axIdx=(tObj&&typeof tObj.ax==='number')?tObj.ax:(S.naAx||0);
+ return getToneHelpPrompt(axIdx);
+}
+
 function startHelpCooldown(){
  if(helpTimer){clearInterval(helpTimer);helpTimer=null}
  helpReadyAt=Date.now()+3000;
@@ -509,7 +523,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(Date.now()<helpReadyAt)return;
   if(helpStep===0){
    helpStep=1;
-   helpMsg='전자칠판의 그림에 나온 표정을 한 번 살펴볼까요?';
+   const activeLv=S.split?(S.role==='L'?'나':S.role):S.lv;
+   const activeT=(S.split && T && T[activeLv])?T[activeLv]:null;
+   helpMsg=getFirstHelpPrompt(activeLv,activeT);
    startHelpCooldown();
   }else if(helpStep===1){
    helpStep=2;
